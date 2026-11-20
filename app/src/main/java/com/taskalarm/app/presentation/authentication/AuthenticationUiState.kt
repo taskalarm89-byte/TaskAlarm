@@ -1,4 +1,4 @@
-package com.taskalarm.app.presentation.auth
+package com.taskalarm.app.presentation.authentication
 
 import android.util.Patterns
 

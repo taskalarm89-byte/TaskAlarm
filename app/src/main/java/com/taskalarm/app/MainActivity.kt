@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.taskalarm.app.navigation.TaskAlarmNavGraph
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +20,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             TaskAlarmTheme {
-
+                TaskAlarmNavGraph()
             }
         }
     }

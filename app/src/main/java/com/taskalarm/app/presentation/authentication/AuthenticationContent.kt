@@ -1,4 +1,4 @@
-package com.taskalarm.app.presentation.auth
+package com.taskalarm.app.presentation.authentication
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
