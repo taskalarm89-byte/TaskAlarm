@@ -1,0 +1,33 @@
+package com.taskalarm.app.presentation.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.taskalarm.app.data.repository.AlarmRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+
+class HomeViewModel(
+    repository: AlarmRepository
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(HomeUiState())
+
+    val state: StateFlow<HomeUiState> =
+        _state.asStateFlow()
+
+    init {
+
+        repository.getAlarms()
+            .onEach { alarms ->
+
+                _state.value =
+                    HomeUiState(
+                        alarms = alarms
+                    )
+            }
+            .launchIn(viewModelScope)
+    }
+}
