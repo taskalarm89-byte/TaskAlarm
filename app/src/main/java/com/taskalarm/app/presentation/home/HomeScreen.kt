@@ -9,7 +9,9 @@ import com.taskalarm.app.data.local.DatabaseProvider
 import com.taskalarm.app.data.repository.AlarmRepository
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onAddAlarm: () -> Unit
+) {
 
     val context = LocalContext.current
 
@@ -29,6 +31,7 @@ fun HomeScreen() {
         .collectAsState()
 
     HomeContent(
-        state = state
+        state = state,
+        onAddAlarm = onAddAlarm
     )
 }
