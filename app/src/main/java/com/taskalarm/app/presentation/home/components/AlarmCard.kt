@@ -18,7 +18,7 @@ import com.taskalarm.app.data.local.AlarmEntity
 @Composable
 fun AlarmCard(
     alarm: AlarmEntity,
-    onToggle: () -> Unit = {}
+    onToggle: (Boolean) -> Unit = {}
 ) {
 
     Card(
@@ -59,14 +59,17 @@ fun AlarmCard(
                 )
 
                 Text(
-                    text = "Task: ${alarm.taskType}"
+                    text =
+                        "Task: ${alarm.taskType}"
                 )
             }
 
             Switch(
                 checked = alarm.enabled,
-                onCheckedChange = {
-                    onToggle()
+
+                onCheckedChange = { enabled ->
+
+                    onToggle(enabled)
                 }
             )
         }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.taskalarm.app.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.DatabaseProvider
 import com.taskalarm.app.data.repository.AlarmRepository
 
@@ -23,8 +24,14 @@ fun TaskScreen(
     val repository =
         AlarmRepository(database.alarmDao())
 
+    val scheduler =
+        AlarmScheduler(context)
+
     val factory =
-        TaskViewModelFactory(repository)
+        TaskViewModelFactory(
+            repository,
+            scheduler
+        )
 
     val viewModel: TaskViewModel =
         viewModel(factory = factory)
@@ -43,11 +50,17 @@ fun TaskScreen(
         state = state,
 
         onHourChange = {
-            viewModel.updateHour(it.toIntOrNull() ?: 0)
+
+            viewModel.updateHour(
+                it.toIntOrNull() ?: 0
+            )
         },
 
         onMinuteChange = {
-            viewModel.updateMinute(it.toIntOrNull() ?: 0)
+
+            viewModel.updateMinute(
+                it.toIntOrNull() ?: 0
+            )
         },
 
         onRepeatChange =
@@ -57,7 +70,10 @@ fun TaskScreen(
             viewModel::updateTaskType,
 
         onSave = {
-            viewModel.saveAlarm(onSaved)
+
+            viewModel.saveAlarm(
+                onSaved
+            )
         }
     )
 }

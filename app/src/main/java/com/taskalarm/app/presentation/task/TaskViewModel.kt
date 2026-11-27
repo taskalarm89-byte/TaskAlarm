@@ -2,6 +2,7 @@ package com.taskalarm.app.presentation.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.taskalarm.app.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.AlarmEntity
 import com.taskalarm.app.data.repository.AlarmRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,38 +12,48 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class TaskViewModel(
-    private val repository: AlarmRepository
+    private val repository: AlarmRepository,
+    private val scheduler: AlarmScheduler
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(TaskUiState())
+    private val _state =
+        MutableStateFlow(TaskUiState())
 
     val state: StateFlow<TaskUiState> =
         _state.asStateFlow()
 
     private var currentAlarmId: Int? = null
 
-    fun updateHour(hour: Int) {
+    fun updateHour(
+        hour: Int
+    ) {
 
         _state.update {
             it.copy(hour = hour)
         }
     }
 
-    fun updateMinute(minute: Int) {
+    fun updateMinute(
+        minute: Int
+    ) {
 
         _state.update {
             it.copy(minute = minute)
         }
     }
 
-    fun updateRepeat(value: Boolean) {
+    fun updateRepeat(
+        value: Boolean
+    ) {
 
         _state.update {
             it.copy(repeatDaily = value)
         }
     }
 
-    fun updateTaskType(value: String) {
+    fun updateTaskType(
+        value: String
+    ) {
 
         _state.update {
             it.copy(taskType = value)
@@ -89,7 +100,9 @@ class TaskViewModel(
 
                 repeatDaily = currentState.repeatDaily,
 
-                taskType = currentState.taskType
+                taskType = currentState.taskType,
+
+                enabled = true
             )
 
             if (currentAlarmId == null) {
@@ -101,7 +114,23 @@ class TaskViewModel(
                 repository.updateAlarm(alarm)
             }
 
+            scheduler.scheduleAlarm(alarm)
+
             onSaved()
+        }
+    }
+
+    fun disableAlarm(
+        alarm: AlarmEntity
+    ) {
+
+        viewModelScope.launch {
+
+            repository.updateAlarm(
+                alarm.copy(enabled = false)
+            )
+
+            scheduler.cancelAlarm(alarm)
         }
     }
 }
