@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.taskalarm.app.presentation.alarm.AlarmTaskScreen
 import com.taskalarm.app.presentation.authentication.AuthScreen
 import com.taskalarm.app.presentation.home.HomeScreen
 import com.taskalarm.app.presentation.splash.SplashScreen
@@ -93,6 +94,11 @@ fun TaskAlarmNavGraph() {
                     navController.popBackStack()
                 }
             )
+        }
+
+        composable<AlarmTaskRoute> {
+
+            AlarmTaskScreen()
         }
     }
 }

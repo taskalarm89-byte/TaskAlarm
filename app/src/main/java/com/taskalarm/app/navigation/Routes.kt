@@ -15,3 +15,6 @@ object HomeRoute
 data class TaskRoute(
     val alarmId: Int? = null
 )
+
+@Serializable
+object AlarmTaskRoute
