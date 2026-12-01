@@ -14,14 +14,21 @@ import com.taskalarm.app.presentation.splash.SplashViewModel
 import com.taskalarm.app.presentation.task.TaskScreen
 
 @Composable
-fun TaskAlarmNavGraph() {
+fun TaskAlarmNavGraph(
+    openAlarmScreen: Boolean = false
+) {
 
     val navController = rememberNavController()
 
     NavHost(
         navController = navController,
-        startDestination = SplashRoute
-    ) {
+
+        startDestination =
+            if (openAlarmScreen)
+                AlarmTaskRoute
+            else
+                SplashRoute
+    )  {
 
         composable<SplashRoute> {
 

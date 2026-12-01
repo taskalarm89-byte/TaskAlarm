@@ -1,6 +1,7 @@
 package com.taskalarm.app.presentation.alarm
 
 import android.content.Context
+import android.content.Intent
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.os.Build
@@ -12,6 +13,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.taskalarm.app.utils.alarm.AlarmService
 import com.taskalarm.app.utils.sensor.ShakeDetector
 
 @Composable
@@ -45,9 +47,25 @@ fun AlarmTaskScreen() {
         val shakeDetector =
             ShakeDetector {
 
-                vibrate(vibrator)
+                if (!state.completed) {
 
-                viewModel.onShakeDetected()
+                    vibrate(vibrator)
+
+                    val updatedProgress =
+                        state.progress + 0.2f
+
+                    viewModel.onShakeDetected()
+
+                    if (updatedProgress >= 1f) {
+
+                        context.stopService(
+                            Intent(
+                                context,
+                                AlarmService::class.java
+                            )
+                        )
+                    }
+                }
             }
 
         sensorManager.registerListener(

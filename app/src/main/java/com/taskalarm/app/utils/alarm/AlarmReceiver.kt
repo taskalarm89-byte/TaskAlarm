@@ -3,7 +3,7 @@ package com.taskalarm.app.utils.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import androidx.core.content.ContextCompat
 import com.taskalarm.app.MainActivity
 
 class AlarmReceiver : BroadcastReceiver() {
@@ -16,11 +16,15 @@ class AlarmReceiver : BroadcastReceiver() {
         val taskType =
             intent.getStringExtra("task_type")
 
-        Toast.makeText(
+        val serviceIntent = Intent(
             context,
-            "Alarm Ringing: $taskType",
-            Toast.LENGTH_LONG
-        ).show()
+            AlarmService::class.java
+        )
+
+        ContextCompat.startForegroundService(
+            context,
+            serviceIntent
+        )
 
         val alarmIntent = Intent(
             context,
