@@ -2,7 +2,7 @@ package com.taskalarm.app.presentation.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.taskalarm.app.alarm.AlarmScheduler
+import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.AlarmEntity
 import com.taskalarm.app.data.repository.AlarmRepository
 import kotlinx.coroutines.flow.MutableStateFlow

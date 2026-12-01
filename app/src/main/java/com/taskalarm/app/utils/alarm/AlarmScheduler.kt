@@ -1,4 +1,4 @@
-package com.taskalarm.app.alarm
+package com.taskalarm.app.utils.alarm
 
 import android.app.AlarmManager
 import android.app.PendingIntent

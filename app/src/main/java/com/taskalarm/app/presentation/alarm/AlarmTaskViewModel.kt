@@ -51,4 +51,19 @@ class AlarmTaskViewModel : ViewModel() {
         _state.value =
             AlarmTaskUiState()
     }
+
+    fun onShakeDetected() {
+
+        val updatedProgress =
+            state.value.progress + 0.2f
+
+        if (updatedProgress >= 1f) {
+
+            completeTask()
+
+        } else {
+
+            updateProgress(updatedProgress)
+        }
+    }
 }

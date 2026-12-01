@@ -6,7 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.taskalarm.app.alarm.AlarmScheduler
+import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.DatabaseProvider
 import com.taskalarm.app.data.repository.AlarmRepository
 

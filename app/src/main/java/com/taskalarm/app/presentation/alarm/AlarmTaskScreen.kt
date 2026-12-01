@@ -1,12 +1,23 @@
 package com.taskalarm.app.presentation.alarm
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.taskalarm.app.utils.sensor.ShakeDetector
 
 @Composable
 fun AlarmTaskScreen() {
+
+    val context = LocalContext.current
 
     val viewModel: AlarmTaskViewModel =
         viewModel()
@@ -14,24 +25,67 @@ fun AlarmTaskScreen() {
     val state by viewModel.state
         .collectAsState()
 
+    val sensorManager =
+        context.getSystemService(
+            Context.SENSOR_SERVICE
+        ) as SensorManager
+
+    val accelerometer =
+        sensorManager.getDefaultSensor(
+            Sensor.TYPE_ACCELEROMETER
+        )
+
+    val vibrator =
+        context.getSystemService(
+            Context.VIBRATOR_SERVICE
+        ) as Vibrator
+
+    DisposableEffect(Unit) {
+
+        val shakeDetector =
+            ShakeDetector {
+
+                vibrate(vibrator)
+
+                viewModel.onShakeDetected()
+            }
+
+        sensorManager.registerListener(
+            shakeDetector,
+            accelerometer,
+            SensorManager.SENSOR_DELAY_NORMAL
+        )
+
+        onDispose {
+
+            sensorManager.unregisterListener(
+                shakeDetector
+            )
+        }
+    }
+
     AlarmTaskContent(
         state = state,
 
-        onFakeProgress = {
-
-            val newProgress =
-                state.progress + 0.25f
-
-            if (newProgress >= 1f) {
-
-                viewModel.completeTask()
-
-            } else {
-
-                viewModel.updateProgress(
-                    newProgress
-                )
-            }
-        }
+        onFakeProgress = {}
     )
+}
+
+private fun vibrate(
+    vibrator: Vibrator
+) {
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+        vibrator.vibrate(
+            VibrationEffect.createOneShot(
+                200,
+                VibrationEffect.DEFAULT_AMPLITUDE
+            )
+        )
+
+    } else {
+
+        vibrator.vibrate(200)
+    }
 }

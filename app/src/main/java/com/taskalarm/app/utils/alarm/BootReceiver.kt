@@ -1,4 +1,4 @@
-package com.taskalarm.app.alarm
+package com.taskalarm.app.utils.alarm
 
 import android.content.BroadcastReceiver
 import android.content.Context

@@ -2,7 +2,7 @@ package com.taskalarm.app.presentation.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.taskalarm.app.alarm.AlarmScheduler
+import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.data.repository.AlarmRepository
 
 class TaskViewModelFactory(
