@@ -10,5 +10,7 @@ data class TaskUiState(
 
     val taskType: String = "SHAKE",
 
-    val loading: Boolean = false
+    val loading: Boolean = false,
+
+    val isEditMode: Boolean = false
 )

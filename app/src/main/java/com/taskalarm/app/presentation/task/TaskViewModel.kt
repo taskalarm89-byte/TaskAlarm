@@ -77,7 +77,8 @@ class TaskViewModel(
                     hour = alarm.hour,
                     minute = alarm.minute,
                     repeatDaily = alarm.repeatDaily,
-                    taskType = alarm.taskType
+                    taskType = alarm.taskType,
+                    isEditMode = true
                 )
         }
     }
@@ -131,6 +132,27 @@ class TaskViewModel(
             )
 
             scheduler.cancelAlarm(alarm)
+        }
+    }
+
+    fun deleteAlarm(
+        onDeleted: () -> Unit
+    ) {
+
+        val alarmId =
+            currentAlarmId ?: return
+
+        viewModelScope.launch {
+
+            val alarm =
+                repository.getAlarmById(alarmId)
+                    ?: return@launch
+
+            repository.deleteAlarm(alarm)
+
+            scheduler.cancelAlarm(alarm)
+
+            onDeleted()
         }
     }
 }

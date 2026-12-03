@@ -74,6 +74,14 @@ fun TaskScreen(
             viewModel.saveAlarm(
                 onSaved
             )
+        },
+
+        onDelete = {
+
+            viewModel.deleteAlarm {
+
+                onSaved()
+            }
         }
     )
 }
