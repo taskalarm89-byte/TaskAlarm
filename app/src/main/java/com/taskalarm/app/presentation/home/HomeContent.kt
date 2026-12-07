@@ -22,7 +22,8 @@ import com.taskalarm.app.ui.theme.TaskAlarmTheme
 @Composable
 fun HomeContent(
     state: HomeUiState,
-    onAddAlarm: () -> Unit = {}
+    onAddAlarm: () -> Unit = {},
+    onAlarmClick: (Int) -> Unit = {}
 ) {
 
     Scaffold(
@@ -65,7 +66,12 @@ fun HomeContent(
                 items(state.alarms) { alarm ->
 
                     AlarmCard(
-                        alarm = alarm
+                        alarm = alarm,
+
+                        onClick = {
+
+                            onAlarmClick(alarm.id)
+                        }
                     )
                 }
             }

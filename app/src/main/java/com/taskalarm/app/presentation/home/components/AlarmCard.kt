@@ -1,5 +1,6 @@
 package com.taskalarm.app.presentation.home.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,11 +19,16 @@ import com.taskalarm.app.data.local.AlarmEntity
 @Composable
 fun AlarmCard(
     alarm: AlarmEntity,
+    onClick: () -> Unit,
     onToggle: (Boolean) -> Unit = {}
 ) {
 
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                onClick()
+            }
     ) {
 
         Row(

@@ -8,17 +8,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 class HomeViewModel(
-    repository: AlarmRepository
+    private val repository: AlarmRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(HomeUiState())
+    private val _state =
+        MutableStateFlow(HomeUiState())
 
     val state: StateFlow<HomeUiState> =
         _state.asStateFlow()
 
     init {
+
+        viewModelScope.launch {
+
+            repository.refreshRemoteAlarms()
+        }
 
         repository.getAlarms()
             .onEach { alarms ->

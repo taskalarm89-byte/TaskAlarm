@@ -2,9 +2,13 @@ package com.taskalarm.app.data.repository
 
 import com.taskalarm.app.data.local.AlarmDao
 import com.taskalarm.app.data.local.AlarmEntity
+import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
+import com.taskalarm.app.data.remote.toDto
+import com.taskalarm.app.data.remote.toEntity
 
 class AlarmRepository(
-    private val alarmDao: AlarmDao
+    private val alarmDao: AlarmDao,
+    private val remoteDataSource: SupabaseAlarmDataSource
 ) {
 
     fun getAlarms() =
@@ -40,5 +44,59 @@ class AlarmRepository(
                 enabled = enabled
             )
         )
+    }
+
+    suspend fun syncAlarmToRemote(
+        alarm: AlarmEntity,
+        userId: String
+    ) {
+
+        try {
+
+            remoteDataSource.insertAlarm(
+                alarm.toDto(userId)
+            )
+
+        } catch (e: Exception) {
+
+            e.printStackTrace()
+        }
+    }
+
+    suspend fun refreshRemoteAlarms() {
+
+        try {
+
+            val remoteAlarms =
+                remoteDataSource
+                    .getRemoteAlarms()
+
+            remoteAlarms.forEach { dto ->
+
+                alarmDao.insertAlarm(
+                    dto.toEntity()
+                )
+            }
+
+        } catch (e: Exception) {
+
+            e.printStackTrace()
+        }
+    }
+
+    suspend fun deleteRemoteAlarm(
+        alarmId: Int
+    ) {
+
+        try {
+
+            remoteDataSource.deleteAlarm(
+                alarmId
+            )
+
+        } catch (e: Exception) {
+
+            e.printStackTrace()
+        }
     }
 }

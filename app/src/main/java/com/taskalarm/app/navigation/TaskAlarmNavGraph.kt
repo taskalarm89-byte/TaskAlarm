@@ -84,6 +84,13 @@ fun TaskAlarmNavGraph(
                     navController.navigate(
                         TaskRoute()
                     )
+                },
+
+                onAlarmClick = { alarmId ->
+
+                    navController.navigate(
+                        TaskRoute(alarmId)
+                    )
                 }
             )
         }

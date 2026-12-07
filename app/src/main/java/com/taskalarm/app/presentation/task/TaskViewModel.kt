@@ -2,9 +2,11 @@ package com.taskalarm.app.presentation.task
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.AlarmEntity
+import com.taskalarm.app.data.remote.SupabaseClient
 import com.taskalarm.app.data.repository.AlarmRepository
+import com.taskalarm.app.utils.alarm.AlarmScheduler
+import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,6 +25,8 @@ class TaskViewModel(
         _state.asStateFlow()
 
     private var currentAlarmId: Int? = null
+
+    private var currentEnabledState = true
 
     fun updateHour(
         hour: Int
@@ -72,12 +76,21 @@ class TaskViewModel(
                 repository.getAlarmById(alarmId)
                     ?: return@launch
 
+            currentEnabledState =
+                alarm.enabled
+
             _state.value =
                 TaskUiState(
                     hour = alarm.hour,
+
                     minute = alarm.minute,
-                    repeatDaily = alarm.repeatDaily,
-                    taskType = alarm.taskType,
+
+                    repeatDaily =
+                        alarm.repeatDaily,
+
+                    taskType =
+                        alarm.taskType,
+
                     isEditMode = true
                 )
         }
@@ -99,11 +112,14 @@ class TaskViewModel(
 
                 minute = currentState.minute,
 
-                repeatDaily = currentState.repeatDaily,
+                repeatDaily =
+                    currentState.repeatDaily,
 
-                taskType = currentState.taskType,
+                enabled =
+                    currentEnabledState,
 
-                enabled = true
+                taskType =
+                    currentState.taskType
             )
 
             if (currentAlarmId == null) {
@@ -115,23 +131,26 @@ class TaskViewModel(
                 repository.updateAlarm(alarm)
             }
 
-            scheduler.scheduleAlarm(alarm)
+            val userId =
+                SupabaseClient.client
+                    .auth
+                    .currentUserOrNull()
+                    ?.id
+
+            if (userId != null) {
+
+                repository.syncAlarmToRemote(
+                    alarm,
+                    userId
+                )
+            }
+
+            if (alarm.enabled) {
+
+                scheduler.scheduleAlarm(alarm)
+            }
 
             onSaved()
-        }
-    }
-
-    fun disableAlarm(
-        alarm: AlarmEntity
-    ) {
-
-        viewModelScope.launch {
-
-            repository.updateAlarm(
-                alarm.copy(enabled = false)
-            )
-
-            scheduler.cancelAlarm(alarm)
         }
     }
 
@@ -150,9 +169,27 @@ class TaskViewModel(
 
             repository.deleteAlarm(alarm)
 
+            repository.deleteRemoteAlarm(
+                alarm.id
+            )
+
             scheduler.cancelAlarm(alarm)
 
             onDeleted()
+        }
+    }
+
+    fun disableAlarm(
+        alarm: AlarmEntity
+    ) {
+
+        viewModelScope.launch {
+
+            repository.updateAlarm(
+                alarm.copy(enabled = false)
+            )
+
+            scheduler.cancelAlarm(alarm)
         }
     }
 }

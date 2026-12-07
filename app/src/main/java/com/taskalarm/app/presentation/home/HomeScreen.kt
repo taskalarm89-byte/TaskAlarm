@@ -6,11 +6,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taskalarm.app.data.local.DatabaseProvider
+import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
 import com.taskalarm.app.data.repository.AlarmRepository
 
 @Composable
 fun HomeScreen(
-    onAddAlarm: () -> Unit
+    onAddAlarm: () -> Unit,
+    onAlarmClick: (Int) -> Unit
 ) {
 
     val context = LocalContext.current
@@ -18,8 +20,14 @@ fun HomeScreen(
     val database =
         DatabaseProvider.provideDatabase(context)
 
+    val remoteDataSource =
+        SupabaseAlarmDataSource()
+
     val repository =
-        AlarmRepository(database.alarmDao())
+        AlarmRepository(
+            database.alarmDao(),
+            remoteDataSource
+        )
 
     val factory =
         HomeViewModelFactory(repository)
@@ -32,6 +40,9 @@ fun HomeScreen(
 
     HomeContent(
         state = state,
-        onAddAlarm = onAddAlarm
+
+        onAddAlarm = onAddAlarm,
+
+        onAlarmClick = onAlarmClick
     )
 }

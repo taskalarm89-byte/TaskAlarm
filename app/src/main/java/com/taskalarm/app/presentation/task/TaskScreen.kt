@@ -6,9 +6,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.data.local.DatabaseProvider
+import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
 import com.taskalarm.app.data.repository.AlarmRepository
+import com.taskalarm.app.utils.alarm.AlarmScheduler
 
 @Composable
 fun TaskScreen(
@@ -21,8 +22,14 @@ fun TaskScreen(
     val database =
         DatabaseProvider.provideDatabase(context)
 
+    val remoteDataSource =
+        SupabaseAlarmDataSource()
+
     val repository =
-        AlarmRepository(database.alarmDao())
+        AlarmRepository(
+            database.alarmDao(),
+            remoteDataSource
+        )
 
     val scheduler =
         AlarmScheduler(context)
@@ -42,6 +49,7 @@ fun TaskScreen(
     LaunchedEffect(alarmId) {
 
         alarmId?.let {
+
             viewModel.loadAlarm(it)
         }
     }
