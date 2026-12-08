@@ -2,10 +2,13 @@ package com.taskalarm.app.presentation.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.taskalarm.app.data.remote.AlarmRealtimeManager
 import com.taskalarm.app.data.repository.AlarmRepository
 
 class HomeViewModelFactory(
-    private val repository: AlarmRepository
+    private val repository: AlarmRepository,
+    private val realtimeManager:
+    AlarmRealtimeManager
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -13,6 +16,9 @@ class HomeViewModelFactory(
         modelClass: Class<T>
     ): T {
 
-        return HomeViewModel(repository) as T
+        return HomeViewModel(
+            repository,
+            realtimeManager
+        ) as T
     }
 }

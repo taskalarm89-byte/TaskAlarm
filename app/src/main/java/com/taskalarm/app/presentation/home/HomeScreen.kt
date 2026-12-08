@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taskalarm.app.data.local.DatabaseProvider
+import com.taskalarm.app.data.remote.AlarmRealtimeManager
 import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
 import com.taskalarm.app.data.repository.AlarmRepository
 
@@ -29,8 +30,14 @@ fun HomeScreen(
             remoteDataSource
         )
 
+    val realtimeManager =
+        AlarmRealtimeManager(repository)
+
     val factory =
-        HomeViewModelFactory(repository)
+        HomeViewModelFactory(
+            repository,
+            realtimeManager
+        )
 
     val viewModel: HomeViewModel =
         viewModel(factory = factory)

@@ -71,6 +71,8 @@ class AlarmRepository(
                 remoteDataSource
                     .getRemoteAlarms()
 
+            alarmDao.deleteAllAlarms()
+
             remoteAlarms.forEach { dto ->
 
                 alarmDao.insertAlarm(
