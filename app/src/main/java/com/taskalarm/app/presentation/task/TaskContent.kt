@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskContent(
     state: TaskUiState,
@@ -40,6 +44,17 @@ fun TaskContent(
 
         mutableStateOf(false)
     }
+
+    var showTimePicker by remember {
+        mutableStateOf(false)
+    }
+
+    val timePickerState =
+        rememberTimePickerState(
+            initialHour = state.hour,
+            initialMinute = state.minute,
+            is24Hour = true
+        )
 
     Scaffold { padding ->
 
@@ -65,29 +80,77 @@ fun TaskContent(
                     .headlineMedium
             )
 
-            OutlinedTextField(
-                value = state.hour.toString(),
+            Button(
+                onClick = {
 
-                onValueChange = onHourChange,
-
-                label = {
-                    Text("Hour")
+                    showTimePicker = true
                 },
 
                 modifier = Modifier.fillMaxWidth()
-            )
+            ) {
 
-            OutlinedTextField(
-                value = state.minute.toString(),
+                Text(
+                    text = String.format(
+                        "%02d:%02d",
+                        state.hour,
+                        state.minute
+                    )
+                )
+            }
 
-                onValueChange = onMinuteChange,
+            if (showTimePicker) {
 
-                label = {
-                    Text("Minute")
-                },
+                AlertDialog(
 
-                modifier = Modifier.fillMaxWidth()
-            )
+                    onDismissRequest = {
+
+                        showTimePicker = false
+                    },
+
+                    confirmButton = {
+
+                        TextButton(
+
+                            onClick = {
+
+                                onHourChange(
+                                    timePickerState.hour.toString()
+                                )
+
+                                onMinuteChange(
+                                    timePickerState.minute.toString()
+                                )
+
+                                showTimePicker = false
+                            }
+                        ) {
+
+                            Text("OK")
+                        }
+                    },
+
+                    dismissButton = {
+
+                        TextButton(
+
+                            onClick = {
+
+                                showTimePicker = false
+                            }
+                        ) {
+
+                            Text("Cancel")
+                        }
+                    },
+
+                    text = {
+
+                        TimePicker(
+                            state = timePickerState
+                        )
+                    }
+                )
+            }
 
             Column {
 

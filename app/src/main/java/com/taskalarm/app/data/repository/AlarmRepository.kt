@@ -5,6 +5,7 @@ import com.taskalarm.app.data.local.AlarmEntity
 import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
 import com.taskalarm.app.data.remote.toDto
 import com.taskalarm.app.data.remote.toEntity
+import com.taskalarm.app.data.remote.toInsertDto
 
 class AlarmRepository(
     private val alarmDao: AlarmDao,
@@ -53,9 +54,13 @@ class AlarmRepository(
 
         try {
 
-            remoteDataSource.insertAlarm(
-                alarm.toDto(userId)
-            )
+            if (alarm.id == 0) {
+                val insertDto = alarm.toInsertDto(userId)
+                remoteDataSource.insertAlarm(insertDto)
+            } else {
+                val dto = alarm.toDto(userId)
+                remoteDataSource.updateAlarm(dto)
+            }
 
         } catch (e: Exception) {
 

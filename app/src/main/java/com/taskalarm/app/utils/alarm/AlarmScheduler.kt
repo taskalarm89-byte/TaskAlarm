@@ -33,6 +33,10 @@ class AlarmScheduler(
                 "task_type",
                 alarm.taskType
             )
+            
+            putExtra("repeat_daily", alarm.repeatDaily)
+            putExtra("hour", alarm.hour)
+            putExtra("minute", alarm.minute)
         }
 
         val pendingIntent =
@@ -52,16 +56,22 @@ class AlarmScheduler(
                 set(Calendar.MINUTE, alarm.minute)
 
                 set(Calendar.SECOND, 0)
+                
+                set(Calendar.MILLISECOND, 0)
             }
+            
+        if (calendar.timeInMillis <= System.currentTimeMillis()) {
+            calendar.add(Calendar.DAY_OF_YEAR, 1)
+        }
 
         try {
 
-            if (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    alarmManager.canScheduleExactAlarms()
-                } else {
-                    TODO("VERSION.SDK_INT < S")
-                }
-            ) {
+            val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                alarmManager.canScheduleExactAlarms()
+            } else {
+                true
+            }
+            if (canScheduleExact) {
 
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,

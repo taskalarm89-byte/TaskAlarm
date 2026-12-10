@@ -23,7 +23,8 @@ import com.taskalarm.app.ui.theme.TaskAlarmTheme
 @Composable
 fun AlarmTaskContent(
     state: AlarmTaskUiState,
-    onFakeProgress: () -> Unit
+    onFakeProgress: () -> Unit,
+    onGoHome: () -> Unit
 ) {
 
     Scaffold { padding ->
@@ -119,6 +120,12 @@ fun AlarmTaskContent(
                         .typography
                         .headlineSmall
                 )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                Button(onClick = onGoHome) {
+                    Text("Go Home")
+                }
             }
         }
     }
@@ -135,8 +142,8 @@ fun AlarmTaskPreview() {
                 taskType = "SHAKE",
                 progress = 0.5f
             ),
-
-            onFakeProgress = {}
+            onFakeProgress = {},
+            onGoHome = {}
         )
     }
 }

@@ -17,7 +17,7 @@ class SupabaseAlarmDataSource {
     }
 
     suspend fun insertAlarm(
-        alarm: AlarmDto
+        alarm: AlarmInsertDto
     ) {
 
         client

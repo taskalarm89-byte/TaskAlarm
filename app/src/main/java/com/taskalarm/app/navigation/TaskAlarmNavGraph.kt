@@ -112,7 +112,22 @@ fun TaskAlarmNavGraph(
 
         composable<AlarmTaskRoute> {
 
-            AlarmTaskScreen()
+            AlarmTaskScreen(
+
+                onCompleted = {
+
+                    navController.navigate(
+                        HomeRoute
+                    ) {
+
+                        popUpTo(
+                            AlarmTaskRoute
+                        ) {
+                            inclusive = true
+                        }
+                    }
+                }
+            )
         }
     }
 }

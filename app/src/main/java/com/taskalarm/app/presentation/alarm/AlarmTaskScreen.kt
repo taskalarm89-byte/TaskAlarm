@@ -17,7 +17,9 @@ import com.taskalarm.app.utils.alarm.AlarmService
 import com.taskalarm.app.utils.sensor.ShakeDetector
 
 @Composable
-fun AlarmTaskScreen() {
+fun AlarmTaskScreen(
+    onCompleted: () -> Unit
+) {
 
     val context = LocalContext.current
 
@@ -85,7 +87,9 @@ fun AlarmTaskScreen() {
     AlarmTaskContent(
         state = state,
 
-        onFakeProgress = {}
+        onFakeProgress = {},
+        
+        onGoHome = onCompleted
     )
 }
 
