@@ -17,7 +17,8 @@ object DatabaseProvider {
                 context.applicationContext,
                 AlarmDatabase::class.java,
                 "task_alarm_database"
-            ).build()
+            ).fallbackToDestructiveMigration()
+            .build()
 
             database = instance
 

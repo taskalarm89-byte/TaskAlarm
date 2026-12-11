@@ -17,5 +17,7 @@ data class AlarmEntity(
 
     val repeatDaily: Boolean = false,
 
-    val taskType: String = "SHAKE"
+    val taskType: String = "SHAKE",
+    
+    val isSynced: Boolean = false
 )

@@ -18,3 +18,6 @@ data class TaskRoute(
 
 @Serializable
 object AlarmTaskRoute
+
+@Serializable
+object SettingsRoute

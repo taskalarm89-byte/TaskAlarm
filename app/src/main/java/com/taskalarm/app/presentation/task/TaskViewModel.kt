@@ -122,13 +122,12 @@ class TaskViewModel(
                     currentState.taskType
             )
 
-            if (currentAlarmId == null) {
-
-                repository.insertAlarm(alarm)
-
+            val isNew = currentAlarmId == null
+            val savedId = if (isNew) {
+                repository.insertAlarm(alarm).toInt()
             } else {
-
                 repository.updateAlarm(alarm)
+                alarm.id
             }
 
             val userId =
@@ -137,17 +136,18 @@ class TaskViewModel(
                     .currentUserOrNull()
                     ?.id
 
-            if (userId != null) {
+            val finalAlarm = alarm.copy(id = savedId)
 
+            if (userId != null) {
                 repository.syncAlarmToRemote(
-                    alarm,
-                    userId
+                    finalAlarm,
+                    userId,
+                    isNew
                 )
             }
 
-            if (alarm.enabled) {
-
-                scheduler.scheduleAlarm(alarm)
+            if (finalAlarm.enabled) {
+                scheduler.scheduleAlarm(finalAlarm)
             }
 
             onSaved()

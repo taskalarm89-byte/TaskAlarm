@@ -12,6 +12,7 @@ import com.taskalarm.app.presentation.home.HomeScreen
 import com.taskalarm.app.presentation.splash.SplashScreen
 import com.taskalarm.app.presentation.splash.SplashViewModel
 import com.taskalarm.app.presentation.task.TaskScreen
+import com.taskalarm.app.presentation.settings.SettingsScreen
 
 @Composable
 fun TaskAlarmNavGraph(
@@ -91,6 +92,10 @@ fun TaskAlarmNavGraph(
                     navController.navigate(
                         TaskRoute(alarmId)
                     )
+                },
+                
+                onNavigateToSettings = {
+                    navController.navigate(SettingsRoute)
                 }
             )
         }
@@ -125,6 +130,16 @@ fun TaskAlarmNavGraph(
                         ) {
                             inclusive = true
                         }
+                    }
+                }
+            )
+        }
+        
+        composable<SettingsRoute> {
+            SettingsScreen(
+                onLoggedOut = {
+                    navController.navigate(AuthRoute) {
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )

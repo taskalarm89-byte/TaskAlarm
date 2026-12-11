@@ -18,26 +18,36 @@ class SupabaseAlarmDataSource {
 
     suspend fun insertAlarm(
         alarm: AlarmInsertDto
-    ) {
-
-        client
+    ): AlarmDto {
+        return client
             .from("alarms")
-            .insert(alarm)
+            .insert(alarm) {
+                select()
+            }.decodeSingle<AlarmDto>()
     }
 
     suspend fun updateAlarm(
         alarm: AlarmDto
     ) {
 
+        val updateDto = AlarmInsertDto(
+            userId = alarm.userId,
+            hour = alarm.hour,
+            minute = alarm.minute,
+            repeatDaily = alarm.repeatDaily,
+            enabled = alarm.enabled,
+            taskType = alarm.taskType
+        )
+
         client
             .from("alarms")
-            .update(alarm) {
+            .update(updateDto) {
 
                 filter {
 
                     eq(
                         "id",
-                        alarm.id ?: 0
+                        alarm.id
                     )
                 }
             }

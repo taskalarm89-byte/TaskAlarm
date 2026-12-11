@@ -3,9 +3,11 @@ package com.taskalarm.app.data.repository
 import com.taskalarm.app.data.local.AlarmDao
 import com.taskalarm.app.data.local.AlarmEntity
 import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
+import com.taskalarm.app.data.remote.SupabaseClient
 import com.taskalarm.app.data.remote.toDto
 import com.taskalarm.app.data.remote.toEntity
 import com.taskalarm.app.data.remote.toInsertDto
+import io.github.jan.supabase.auth.auth
 
 class AlarmRepository(
     private val alarmDao: AlarmDao,
@@ -22,7 +24,7 @@ class AlarmRepository(
 
     suspend fun insertAlarm(
         alarm: AlarmEntity
-    ) =
+    ): Long =
         alarmDao.insertAlarm(alarm)
 
     suspend fun updateAlarm(
@@ -49,44 +51,60 @@ class AlarmRepository(
 
     suspend fun syncAlarmToRemote(
         alarm: AlarmEntity,
-        userId: String
+        userId: String,
+        isNew: Boolean
     ) {
-
         try {
-
-            if (alarm.id == 0) {
+            if (isNew) {
                 val insertDto = alarm.toInsertDto(userId)
-                remoteDataSource.insertAlarm(insertDto)
+                val remoteDto = remoteDataSource.insertAlarm(insertDto)
+                
+                // Delete the locally generated placeholder and insert the true remote alarm
+                alarmDao.deleteAlarm(alarm)
+                alarmDao.insertAlarm(remoteDto.toEntity().copy(isSynced = true))
             } else {
                 val dto = alarm.toDto(userId)
                 remoteDataSource.updateAlarm(dto)
+                alarmDao.updateAlarm(alarm.copy(isSynced = true))
             }
-
         } catch (e: Exception) {
-
             e.printStackTrace()
         }
     }
 
     suspend fun refreshRemoteAlarms() {
-
         try {
+            val remoteAlarms = remoteDataSource.getRemoteAlarms()
+            val remoteIds = remoteAlarms.map { it.id }.toSet()
+            
+            val userId = SupabaseClient.client.auth.currentUserOrNull()?.id
+            
+            if (userId != null) {
+                val unsynced = alarmDao.getUnsyncedAlarms()
+                for (alarm in unsynced) {
+                    val isNew = !remoteIds.contains(alarm.id)
+                    syncAlarmToRemote(alarm, userId, isNew)
+                }
+            }
+            
+            val finalRemoteAlarms = if (userId != null && alarmDao.getUnsyncedAlarms().isNotEmpty()) {
+                remoteDataSource.getRemoteAlarms()
+            } else {
+                // If there were no unsynced alarms or they all synced successfully (so getUnsyncedAlarms is empty),
+                // wait, if they synced successfully, syncAlarmToRemote already inserted them as synced locally!
+                // Actually it's safer to just fetch again if we had unsynced alarms.
+                remoteDataSource.getRemoteAlarms()
+            }
 
-            val remoteAlarms =
-                remoteDataSource
-                    .getRemoteAlarms()
+            alarmDao.deleteSyncedAlarms()
 
-            alarmDao.deleteAllAlarms()
-
-            remoteAlarms.forEach { dto ->
-
+            finalRemoteAlarms.forEach { dto ->
                 alarmDao.insertAlarm(
-                    dto.toEntity()
+                    dto.toEntity().copy(isSynced = true)
                 )
             }
 
         } catch (e: Exception) {
-
             e.printStackTrace()
         }
     }
@@ -105,5 +123,10 @@ class AlarmRepository(
 
             e.printStackTrace()
         }
+    }
+    
+    suspend fun clearLocalCache() {
+
+        alarmDao.deleteAllAlarms()
     }
 }

@@ -17,7 +17,7 @@ interface AlarmDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAlarm(
         alarm: AlarmEntity
-    )
+    ): Long
 
     @Update
     suspend fun updateAlarm(
@@ -31,4 +31,10 @@ interface AlarmDao {
 
     @Query("DELETE FROM alarms")
     suspend fun deleteAllAlarms()
+    
+    @Query("SELECT * FROM alarms WHERE isSynced = 0")
+    suspend fun getUnsyncedAlarms(): List<AlarmEntity>
+    
+    @Query("DELETE FROM alarms WHERE isSynced = 1")
+    suspend fun deleteSyncedAlarms()
 }

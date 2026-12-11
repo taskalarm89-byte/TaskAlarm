@@ -41,4 +41,10 @@ class HomeViewModel(
             }
             .launchIn(viewModelScope)
     }
+
+    fun refreshAlarms() {
+        viewModelScope.launch {
+            repository.refreshRemoteAlarms()
+        }
+    }
 }
