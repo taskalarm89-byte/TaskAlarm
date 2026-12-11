@@ -1,1 +1,7 @@
 /build
+
+# Secrets & API Keys XML files
+src/main/res/values/keys.xml
+src/main/res/values/secrets.xml
+src/main/res/xml/keys.xml
+src/main/res/xml/api_keys.xml

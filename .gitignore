@@ -13,3 +13,12 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secrets & API Keys XML files
+app/src/main/res/values/keys.xml
+app/src/main/res/values/secrets.xml
+app/src/main/res/xml/keys.xml
+app/src/main/res/xml/api_keys.xml
+keys.xml
+secrets.xml
+
