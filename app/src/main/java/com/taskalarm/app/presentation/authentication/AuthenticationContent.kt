@@ -1,5 +1,7 @@
 package com.taskalarm.app.presentation.authentication
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -7,11 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -22,12 +28,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.taskalarm.app.R
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
 @Composable
@@ -39,72 +47,65 @@ fun AuthContent(
     onToggleMode: () -> Unit,
     onErrorShown: () -> Unit
 ) {
-
-    val snackbarHostState =
-        remember { SnackbarHostState() }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.error) {
-
         state.error?.let {
-
             snackbarHostState.showSnackbar(it)
-
             onErrorShown()
         }
     }
 
     Scaffold(
-        snackbarHost = {
-            SnackbarHost(snackbarHostState)
-        }
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
                 .padding(padding)
-                .padding(24.dp),
-
+                .padding(horizontal = 32.dp),
             verticalArrangement = Arrangement.Center,
-
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_taskalarm_logo),
+                contentDescription = null,
+                modifier = Modifier.size(80.dp)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             Text(
                 text = "TaskAlarm",
-
                 style = MaterialTheme.typography.headlineMedium,
-
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text =
-                    if (state.authType == AuthType.SignIn)
-                        "Sign in to continue"
-                    else
-                        "Create your account"
+                text = if (state.authType == AuthType.SignIn) "Welcome back" else "Get started",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
             OutlinedTextField(
                 value = state.email,
-
                 onValueChange = onEmailChange,
-
-                label = {
-                    Text("Email")
-                },
-
+                label = { Text("Email") },
                 singleLine = true,
-
                 isError = !state.emailValid,
-
                 modifier = Modifier.fillMaxWidth(),
-
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                ),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email,
                     imeAction = ImeAction.Next
@@ -115,78 +116,75 @@ fun AuthContent(
 
             OutlinedTextField(
                 value = state.password,
-
                 onValueChange = onPasswordChange,
-
-                label = {
-                    Text("Password")
-                },
-
+                label = { Text("Password") },
                 singleLine = true,
-
                 isError = !state.passwordValid,
-
-                visualTransformation =
-                    PasswordVisualTransformation(),
-
+                visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
-
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    focusedLabelColor = MaterialTheme.colorScheme.primary,
+                    cursorColor = MaterialTheme.colorScheme.primary
+                ),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done
                 )
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(32.dp))
 
             Button(
                 onClick = onSubmit,
-
                 enabled = state.buttonEnabled,
-
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
             ) {
-
                 if (state.loading) {
-
-                    CircularProgressIndicator()
-
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
                 } else {
-
                     Text(
-                        text =
-                            if (state.authType == AuthType.SignIn)
-                                "Sign In"
-                            else
-                                "Register"
+                        text = if (state.authType == AuthType.SignIn) "Sign In" else "Create Account",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             TextButton(
-                onClick = onToggleMode
+                onClick = onToggleMode,
+                modifier = Modifier.fillMaxWidth()
             ) {
-
                 Text(
-                    text =
-                        if (state.authType == AuthType.SignIn)
-                            "Don't have an account? Register"
-                        else
-                            "Already have an account? Sign In"
+                    text = if (state.authType == AuthType.SignIn)
+                        "Don't have an account? Register"
+                    else
+                        "Already have an account? Sign In",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
     }
 }
 
-@Preview(name = "Sign In Light", showBackground = true)
+@Preview(name = "Sign In Light")
 @Composable
 fun SignInPreviewLight() {
-
     TaskAlarmTheme(darkTheme = false) {
-
         AuthContent(
             state = AuthState(
                 email = "test@test.com",
@@ -202,12 +200,10 @@ fun SignInPreviewLight() {
     }
 }
 
-@Preview(name = "Sign In Dark", showBackground = true)
+@Preview(name = "Sign In Dark")
 @Composable
 fun SignInPreviewDark() {
-
     TaskAlarmTheme(darkTheme = true) {
-
         AuthContent(
             state = AuthState(
                 email = "test@test.com",
@@ -223,12 +219,10 @@ fun SignInPreviewDark() {
     }
 }
 
-@Preview(name = "Sign Up Light", showBackground = true)
+@Preview(name = "Sign Up Light")
 @Composable
 fun SignUpPreviewLight() {
-
     TaskAlarmTheme(darkTheme = false) {
-
         AuthContent(
             state = AuthState(
                 email = "",
@@ -244,12 +238,10 @@ fun SignUpPreviewLight() {
     }
 }
 
-@Preview(name = "Sign Up Dark", showBackground = true)
+@Preview(name = "Sign Up Dark")
 @Composable
 fun SignUpPreviewDark() {
-
     TaskAlarmTheme(darkTheme = true) {
-
         AuthContent(
             state = AuthState(
                 email = "",
