@@ -37,7 +37,8 @@ fun HomeContent(
     state: HomeUiState,
     onAddAlarm: () -> Unit = {},
     onAlarmClick: (Int) -> Unit = {},
-    onNavigateToSettings: () -> Unit = {}
+    onNavigateToSettings: () -> Unit = {},
+    onToggleAlarm: (AlarmEntity, Boolean) -> Unit = { _, _ -> }
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -104,7 +105,8 @@ fun HomeContent(
                 ) { alarm ->
                     AlarmCard(
                         alarm = alarm,
-                        onClick = { onAlarmClick(alarm.id) }
+                        onClick = { onAlarmClick(alarm.id) },
+                        onToggle = { enabled -> onToggleAlarm(alarm, enabled) }
                     )
                 }
             }

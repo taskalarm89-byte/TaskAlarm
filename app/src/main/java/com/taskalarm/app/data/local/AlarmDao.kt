@@ -32,6 +32,12 @@ interface AlarmDao {
     @Query("DELETE FROM alarms")
     suspend fun deleteAllAlarms()
     
+    @Query("SELECT * FROM alarms")
+    suspend fun getAllAlarmsSnapshot(): List<AlarmEntity>
+
+    @Query("SELECT * FROM alarms WHERE enabled = 1")
+    suspend fun getEnabledAlarms(): List<AlarmEntity>
+
     @Query("SELECT * FROM alarms WHERE isSynced = 0")
     suspend fun getUnsyncedAlarms(): List<AlarmEntity>
     

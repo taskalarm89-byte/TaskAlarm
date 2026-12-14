@@ -148,6 +148,8 @@ class TaskViewModel(
 
             if (finalAlarm.enabled) {
                 scheduler.scheduleAlarm(finalAlarm)
+            } else {
+                scheduler.cancelAlarm(finalAlarm)
             }
 
             onSaved()

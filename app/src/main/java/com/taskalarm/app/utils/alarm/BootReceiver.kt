@@ -3,6 +3,10 @@ package com.taskalarm.app.utils.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
 
@@ -10,13 +14,19 @@ class BootReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent
     ) {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
 
-        if (
-            intent.action ==
-            Intent.ACTION_BOOT_COMPLETED
-        ) {
+        val pendingResult = goAsync()
+        val appContext = context.applicationContext
 
-            // Re-schedule alarms here later
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                AlarmScheduler(appContext).rescheduleAllEnabledAlarms()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 }

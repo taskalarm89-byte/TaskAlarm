@@ -5,18 +5,25 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import com.taskalarm.app.MainActivity
 import com.taskalarm.app.data.local.AlarmEntity
+import com.taskalarm.app.data.local.DatabaseProvider
 import java.util.Calendar
-import kotlin.jvm.java
 
 class AlarmScheduler(
     private val context: Context
 ) {
 
     private val alarmManager =
-        context.getSystemService(
-            AlarmManager::class.java
-        )
+        context.getSystemService(AlarmManager::class.java)
+
+    suspend fun rescheduleAllEnabledAlarms() {
+        val alarms = DatabaseProvider
+            .provideDatabase(context)
+            .alarmDao()
+            .getEnabledAlarms()
+        alarms.forEach { scheduleAlarm(it) }
+    }
 
     fun scheduleAlarm(
         alarm: AlarmEntity
@@ -33,7 +40,7 @@ class AlarmScheduler(
                 "task_type",
                 alarm.taskType
             )
-            
+
             putExtra("repeat_daily", alarm.repeatDaily)
             putExtra("hour", alarm.hour)
             putExtra("minute", alarm.minute)
@@ -48,53 +55,21 @@ class AlarmScheduler(
                         PendingIntent.FLAG_IMMUTABLE
             )
 
-        val calendar =
-            Calendar.getInstance().apply {
+        val triggerAtMillis = nextTriggerMillis(alarm.hour, alarm.minute)
 
-                set(Calendar.HOUR_OF_DAY, alarm.hour)
+        val showIntent = PendingIntent.getActivity(
+            context,
+            alarm.id,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
-                set(Calendar.MINUTE, alarm.minute)
-
-                set(Calendar.SECOND, 0)
-                
-                set(Calendar.MILLISECOND, 0)
-            }
-            
-        if (calendar.timeInMillis <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1)
-        }
+        val alarmClockInfo = AlarmManager.AlarmClockInfo(triggerAtMillis, showIntent)
 
         try {
-
-            val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                alarmManager.canScheduleExactAlarms()
-            } else {
-                true
-            }
-            if (canScheduleExact) {
-
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    calendar.timeInMillis,
-                    pendingIntent
-                )
-
-            } else {
-
-                alarmManager.set(
-                    AlarmManager.RTC_WAKEUP,
-                    calendar.timeInMillis,
-                    pendingIntent
-                )
-            }
-
+            alarmManager.setAlarmClock(alarmClockInfo, pendingIntent)
         } catch (e: SecurityException) {
-
-            alarmManager.set(
-                AlarmManager.RTC_WAKEUP,
-                calendar.timeInMillis,
-                pendingIntent
-            )
+            scheduleExactFallback(triggerAtMillis, pendingIntent)
         }
     }
 
@@ -117,5 +92,53 @@ class AlarmScheduler(
             )
 
         alarmManager.cancel(pendingIntent)
+    }
+
+    private fun scheduleExactFallback(
+        triggerAtMillis: Long,
+        pendingIntent: PendingIntent
+    ) {
+        val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+
+        try {
+            if (canScheduleExact) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            } else {
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            }
+        } catch (e: SecurityException) {
+            alarmManager.set(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        }
+    }
+
+    companion object {
+        fun nextTriggerMillis(hour: Int, minute: Int): Long {
+            val calendar = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (calendar.timeInMillis <= System.currentTimeMillis()) {
+                calendar.add(Calendar.DAY_OF_YEAR, 1)
+            }
+            return calendar.timeInMillis
+        }
     }
 }

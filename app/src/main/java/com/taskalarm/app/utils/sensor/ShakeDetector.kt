@@ -26,7 +26,7 @@ class ShakeDetector(
                 (x * x + y * y + z * z).toDouble()
             ).toFloat()
 
-        if (acceleration > 15f) {
+        if (acceleration > 10.5f) {
 
             val currentTime =
                 System.currentTimeMillis()

@@ -17,7 +17,10 @@ data class TaskRoute(
 )
 
 @Serializable
-object AlarmTaskRoute
+data class AlarmTaskRoute(
+    val alarmId: Int = -1,
+    val repeatDaily: Boolean = true
+)
 
 @Serializable
 object SettingsRoute

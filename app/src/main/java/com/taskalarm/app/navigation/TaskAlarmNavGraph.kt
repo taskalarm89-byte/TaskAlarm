@@ -1,6 +1,7 @@
 package com.taskalarm.app.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,17 +17,38 @@ import com.taskalarm.app.presentation.settings.SettingsScreen
 
 @Composable
 fun TaskAlarmNavGraph(
-    openAlarmScreen: Boolean = false
+    initialOpenAlarm: Boolean = false,
+    openAlarmRequest: Int = 0,
+    triggeringAlarmId: Int = -1,
+    triggeringRepeatDaily: Boolean = true
 ) {
 
     val navController = rememberNavController()
+
+    LaunchedEffect(openAlarmRequest, triggeringAlarmId, triggeringRepeatDaily) {
+        if (openAlarmRequest > 0) {
+            navController.navigate(
+                AlarmTaskRoute(
+                    alarmId = triggeringAlarmId,
+                    repeatDaily = triggeringRepeatDaily
+                )
+            ) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    val alarmStartRoute = AlarmTaskRoute(
+        alarmId = triggeringAlarmId,
+        repeatDaily = triggeringRepeatDaily
+    )
 
     NavHost(
         navController = navController,
 
         startDestination =
-            if (openAlarmScreen)
-                AlarmTaskRoute
+            if (initialOpenAlarm)
+                alarmStartRoute
             else
                 SplashRoute
     )  {
@@ -115,9 +137,13 @@ fun TaskAlarmNavGraph(
             )
         }
 
-        composable<AlarmTaskRoute> {
+        composable<AlarmTaskRoute> { backStackEntry ->
+
+            val route = backStackEntry.toRoute<AlarmTaskRoute>()
 
             AlarmTaskScreen(
+                alarmId = route.alarmId,
+                repeatDaily = route.repeatDaily,
 
                 onCompleted = {
 
@@ -125,9 +151,7 @@ fun TaskAlarmNavGraph(
                         HomeRoute
                     ) {
 
-                        popUpTo(
-                            AlarmTaskRoute
-                        ) {
+                        popUpTo<AlarmTaskRoute> {
                             inclusive = true
                         }
                     }

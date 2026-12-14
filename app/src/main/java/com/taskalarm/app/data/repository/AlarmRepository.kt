@@ -7,6 +7,7 @@ import com.taskalarm.app.data.remote.SupabaseClient
 import com.taskalarm.app.data.remote.toDto
 import com.taskalarm.app.data.remote.toEntity
 import com.taskalarm.app.data.remote.toInsertDto
+import com.taskalarm.app.utils.alarm.AlarmScheduler
 import io.github.jan.supabase.auth.auth
 
 class AlarmRepository(
@@ -49,6 +50,27 @@ class AlarmRepository(
         )
     }
 
+    suspend fun disableOneTimeAlarmAfterFire(
+        alarmId: Int,
+        scheduler: AlarmScheduler? = null
+    ) {
+        val alarm = alarmDao.getAlarmById(alarmId) ?: return
+        if (alarm.repeatDaily || !alarm.enabled) return
+
+        val disabled = alarm.copy(enabled = false, isSynced = false)
+        alarmDao.updateAlarm(disabled)
+        scheduler?.cancelAlarm(disabled)
+
+        val userId = SupabaseClient.client.auth.currentUserOrNull()?.id
+        if (userId != null) {
+            try {
+                syncAlarmToRemote(disabled, userId, isNew = false)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
     suspend fun syncAlarmToRemote(
         alarm: AlarmEntity,
         userId: String,
@@ -58,8 +80,7 @@ class AlarmRepository(
             if (isNew) {
                 val insertDto = alarm.toInsertDto(userId)
                 val remoteDto = remoteDataSource.insertAlarm(insertDto)
-                
-                // Delete the locally generated placeholder and insert the true remote alarm
+
                 alarmDao.deleteAlarm(alarm)
                 alarmDao.insertAlarm(remoteDto.toEntity().copy(isSynced = true))
             } else {
@@ -90,17 +111,21 @@ class AlarmRepository(
             val finalRemoteAlarms = if (userId != null && alarmDao.getUnsyncedAlarms().isNotEmpty()) {
                 remoteDataSource.getRemoteAlarms()
             } else {
-                // If there were no unsynced alarms or they all synced successfully (so getUnsyncedAlarms is empty),
-                // wait, if they synced successfully, syncAlarmToRemote already inserted them as synced locally!
-                // Actually it's safer to just fetch again if we had unsynced alarms.
                 remoteDataSource.getRemoteAlarms()
             }
+
+            val localBeforeMerge = alarmDao.getAllAlarmsSnapshot()
+            val disabledAlarmIds = localBeforeMerge
+                .filter { !it.enabled }
+                .map { it.id }
+                .toSet()
 
             alarmDao.deleteSyncedAlarms()
 
             finalRemoteAlarms.forEach { dto ->
+                val enabled = dto.id !in disabledAlarmIds && dto.enabled
                 alarmDao.insertAlarm(
-                    dto.toEntity().copy(isSynced = true)
+                    dto.toEntity().copy(enabled = enabled, isSynced = true)
                 )
             }
 
