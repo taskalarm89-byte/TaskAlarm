@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.taskalarm.app.data.local.DatabaseProvider
@@ -20,7 +21,9 @@ import com.taskalarm.app.data.repository.AlarmRepository
 import com.taskalarm.app.utils.alarm.AlarmScheduler
 import com.taskalarm.app.utils.alarm.AlarmService
 import com.taskalarm.app.utils.sensor.ShakeDetector
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -31,6 +34,7 @@ fun AlarmTaskScreen(
 ) {
 
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val viewModel: AlarmTaskViewModel =
         viewModel()
@@ -84,12 +88,11 @@ fun AlarmTaskScreen(
                     viewModel.onShakeDetected()
 
                     if (updatedProgress >= 1f) {
-
-                        context.stopService(
-                            Intent(
-                                context,
-                                AlarmService::class.java
-                            )
+                        stopAlarmRinging(
+                            context = context,
+                            scope = scope,
+                            alarmId = alarmId,
+                            repeatDaily = repeatDaily
                         )
                     }
                 }
@@ -112,10 +115,43 @@ fun AlarmTaskScreen(
     AlarmTaskContent(
         state = state,
 
-        onFakeProgress = {},
+        onFakeProgress = {
+            viewModel.completeTask()
+            stopAlarmRinging(
+                context = context,
+                scope = scope,
+                alarmId = alarmId,
+                repeatDaily = repeatDaily
+            )
+        },
 
         onGoHome = onCompleted
     )
+}
+
+private fun stopAlarmRinging(
+    context: Context,
+    scope: CoroutineScope,
+    alarmId: Int,
+    repeatDaily: Boolean
+) {
+    context.stopService(
+        Intent(context, AlarmService::class.java)
+    )
+
+    if (!repeatDaily && alarmId != -1) {
+        scope.launch(Dispatchers.IO) {
+            val db = DatabaseProvider.provideDatabase(context)
+            val repository = AlarmRepository(
+                db.alarmDao(),
+                SupabaseAlarmDataSource()
+            )
+            repository.disableOneTimeAlarmAfterFire(
+                alarmId,
+                AlarmScheduler(context)
+            )
+        }
+    }
 }
 
 private fun vibrate(
