@@ -100,6 +100,9 @@ class TaskViewModel(
         onSaved: () -> Unit
     ) {
 
+        if (_state.value.loading) return
+        _state.update { it.copy(loading = true) }
+
         viewModelScope.launch {
 
             val currentState = _state.value
@@ -152,6 +155,7 @@ class TaskViewModel(
                 scheduler.cancelAlarm(finalAlarm)
             }
 
+            _state.update { it.copy(loading = false) }
             onSaved()
         }
     }
@@ -162,6 +166,9 @@ class TaskViewModel(
 
         val alarmId =
             currentAlarmId ?: return
+
+        if (_state.value.loading) return
+        _state.update { it.copy(loading = true) }
 
         viewModelScope.launch {
 
@@ -177,6 +184,7 @@ class TaskViewModel(
 
             scheduler.cancelAlarm(alarm)
 
+            _state.update { it.copy(loading = false) }
             onDeleted()
         }
     }

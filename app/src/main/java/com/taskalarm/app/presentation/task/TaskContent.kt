@@ -294,6 +294,7 @@ fun TaskContent(
 
             Button(
                 onClick = onSave,
+                enabled = !state.loading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
@@ -323,6 +324,7 @@ fun TaskContent(
 
                 OutlinedButton(
                     onClick = { showDeleteDialog = true },
+                    enabled = !state.loading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
