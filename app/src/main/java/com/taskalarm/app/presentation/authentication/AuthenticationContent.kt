@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.taskalarm.app.R
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable function for login and registration form UI
 @Composable
 fun AuthContent(
     state: AuthState,
@@ -49,9 +50,11 @@ fun AuthContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Show error message snackbar when error occurs
     LaunchedEffect(state.error) {
-        state.error?.let {
-            snackbarHostState.showSnackbar(it)
+        val errorMessage = state.error
+        if (errorMessage != null) {
+            snackbarHostState.showSnackbar(errorMessage)
             onErrorShown()
         }
     }
@@ -68,6 +71,7 @@ fun AuthContent(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // App Logo
             Image(
                 painter = painterResource(id = R.drawable.ic_taskalarm_logo),
                 contentDescription = null,
@@ -76,6 +80,7 @@ fun AuthContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // App Title
             Text(
                 text = "TaskAlarm",
                 style = MaterialTheme.typography.headlineMedium,
@@ -85,14 +90,17 @@ fun AuthContent(
 
             Spacer(modifier = Modifier.height(4.dp))
 
+            // Header subtitle depending on sign in vs sign up mode
+            val subtitleText = if (state.authType == AuthType.SignIn) "Welcome back" else "Get started"
             Text(
-                text = if (state.authType == AuthType.SignIn) "Welcome back" else "Get started",
+                text = subtitleText,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(40.dp))
 
+            // Email input text field
             OutlinedTextField(
                 value = state.email,
                 onValueChange = onEmailChange,
@@ -114,6 +122,7 @@ fun AuthContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Password input text field
             OutlinedTextField(
                 value = state.password,
                 onValueChange = onPasswordChange,
@@ -136,6 +145,7 @@ fun AuthContent(
 
             Spacer(modifier = Modifier.height(32.dp))
 
+            // Submit Button (Sign In / Register)
             Button(
                 onClick = onSubmit,
                 enabled = state.buttonEnabled,
@@ -154,8 +164,9 @@ fun AuthContent(
                         strokeWidth = 2.dp
                     )
                 } else {
+                    val buttonText = if (state.authType == AuthType.SignIn) "Sign In" else "Create Account"
                     Text(
-                        text = if (state.authType == AuthType.SignIn) "Sign In" else "Create Account",
+                        text = buttonText,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -164,15 +175,18 @@ fun AuthContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Toggle mode button (Sign In <-> Sign Up)
             TextButton(
                 onClick = onToggleMode,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                val toggleText = if (state.authType == AuthType.SignIn)
+                    "Don't have an account? Register"
+                else
+                    "Already have an account? Sign In"
+
                 Text(
-                    text = if (state.authType == AuthType.SignIn)
-                        "Don't have an account? Register"
-                    else
-                        "Already have an account? Sign In",
+                    text = toggleText,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )

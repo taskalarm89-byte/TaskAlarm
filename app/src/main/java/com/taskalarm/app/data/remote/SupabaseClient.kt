@@ -11,6 +11,7 @@ import io.github.jan.supabase.storage.Storage
 import org.xmlpull.v1.XmlPullParser
 import com.taskalarm.app.R
 
+// Singleton to initialize and hold Supabase client
 object SupabaseClient {
 
     lateinit var client: LibSupabaseClient
@@ -18,6 +19,7 @@ object SupabaseClient {
 
     private var isInitialized = false
 
+    // Initialize Supabase configuration from XML file
     fun initialize(context: Context) {
         if (isInitialized) return
 
@@ -30,22 +32,19 @@ object SupabaseClient {
             var currentTag: String? = null
 
             while (eventType != XmlPullParser.END_DOCUMENT) {
-                when (eventType) {
-                    XmlPullParser.START_TAG -> {
-                        currentTag = parser.name
-                    }
-                    XmlPullParser.TEXT -> {
-                        val text = parser.text
-                        if (text != null) {
-                            when (currentTag) {
-                                "url" -> url += text
-                                "key" -> key += text
-                            }
+                if (eventType == XmlPullParser.START_TAG) {
+                    currentTag = parser.name
+                } else if (eventType == XmlPullParser.TEXT) {
+                    val text = parser.text
+                    if (text != null) {
+                        if (currentTag == "url") {
+                            url += text
+                        } else if (currentTag == "key") {
+                            key += text
                         }
                     }
-                    XmlPullParser.END_TAG -> {
-                        currentTag = null
-                    }
+                } else if (eventType == XmlPullParser.END_TAG) {
+                    currentTag = null
                 }
                 eventType = parser.next()
             }
@@ -55,11 +54,15 @@ object SupabaseClient {
             Log.e("SupabaseClient", "Failed to parse supabase_config.xml", e)
         }
 
-        Log.d("SupabaseClient", "Loaded URL length: ${url.length}, Key length: ${key.length}")
+        // Use fallback placeholders if credentials are missing
+        if (url.isEmpty() || url.contains("YOUR_SUPABASE")) {
+            url = "https://placeholder.supabase.co"
+        }
+        if (key.isEmpty() || key.contains("YOUR_SUPABASE")) {
+            key = "placeholder_key"
+        }
 
-        if (url.isEmpty()) url = "https://placeholder.supabase.co"
-        if (key.isEmpty()) key = "placeholder_key"
-
+        // Create Supabase client with features installed
         client = createSupabaseClient(
             supabaseUrl = url,
             supabaseKey = key

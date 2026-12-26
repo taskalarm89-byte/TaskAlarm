@@ -26,77 +26,48 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// Stateful component managing shake detector sensor and stopping alarm service
 @Composable
 fun AlarmTaskScreen(
     alarmId: Int = -1,
     repeatDaily: Boolean = true,
     onCompleted: () -> Unit
 ) {
-
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val viewModel: AlarmTaskViewModel =
-        viewModel()
+    val viewModel: AlarmTaskViewModel = viewModel()
+    val state by viewModel.state.collectAsState()
 
-    val state by viewModel.state
-        .collectAsState()
-
+    // Disable one-time alarm if it isn't repeating
     LaunchedEffect(alarmId, repeatDaily) {
         if (!repeatDaily && alarmId != -1) {
             withContext(Dispatchers.IO) {
                 val db = DatabaseProvider.provideDatabase(context)
-                val repository = AlarmRepository(
-                    db.alarmDao(),
-                    SupabaseAlarmDataSource()
-                )
-                repository.disableOneTimeAlarmAfterFire(
-                    alarmId,
-                    AlarmScheduler(context)
-                )
+                val repository = AlarmRepository(db.alarmDao(), SupabaseAlarmDataSource())
+                val scheduler = AlarmScheduler(context)
+                repository.disableOneTimeAlarmAfterFire(alarmId, scheduler)
             }
         }
     }
 
-    val sensorManager =
-        context.getSystemService(
-            Context.SENSOR_SERVICE
-        ) as SensorManager
+    val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
-    val accelerometer =
-        sensorManager.getDefaultSensor(
-            Sensor.TYPE_ACCELEROMETER
-        )
-
-    val vibrator =
-        context.getSystemService(
-            Context.VIBRATOR_SERVICE
-        ) as Vibrator
-
+    // Listen for shake events while alarm is ringing
     DisposableEffect(Unit) {
+        val shakeDetector = ShakeDetector {
+            if (!state.completed) {
+                vibrate(vibrator)
+                val updatedProgress = state.progress + 0.2f
+                viewModel.onShakeDetected()
 
-        val shakeDetector =
-            ShakeDetector {
-
-                if (!state.completed) {
-
-                    vibrate(vibrator)
-
-                    val updatedProgress =
-                        state.progress + 0.2f
-
-                    viewModel.onShakeDetected()
-
-                    if (updatedProgress >= 1f) {
-                        stopAlarmRinging(
-                            context = context,
-                            scope = scope,
-                            alarmId = alarmId,
-                            repeatDaily = repeatDaily
-                        )
-                    }
+                if (updatedProgress >= 1f) {
+                    stopAlarmRinging(context, scope, alarmId, repeatDaily)
                 }
             }
+        }
 
         sensorManager.registerListener(
             shakeDetector,
@@ -105,70 +76,47 @@ fun AlarmTaskScreen(
         )
 
         onDispose {
-
-            sensorManager.unregisterListener(
-                shakeDetector
-            )
+            sensorManager.unregisterListener(shakeDetector)
         }
     }
 
     AlarmTaskContent(
         state = state,
-
         onFakeProgress = {
             viewModel.completeTask()
-            stopAlarmRinging(
-                context = context,
-                scope = scope,
-                alarmId = alarmId,
-                repeatDaily = repeatDaily
-            )
+            stopAlarmRinging(context, scope, alarmId, repeatDaily)
         },
-
         onGoHome = onCompleted
     )
 }
 
+// Stop ringing alarm service and update alarm status
 private fun stopAlarmRinging(
     context: Context,
     scope: CoroutineScope,
     alarmId: Int,
     repeatDaily: Boolean
 ) {
-    context.stopService(
-        Intent(context, AlarmService::class.java)
-    )
+    context.stopService(Intent(context, AlarmService::class.java))
 
     if (!repeatDaily && alarmId != -1) {
         scope.launch(Dispatchers.IO) {
             val db = DatabaseProvider.provideDatabase(context)
-            val repository = AlarmRepository(
-                db.alarmDao(),
-                SupabaseAlarmDataSource()
-            )
-            repository.disableOneTimeAlarmAfterFire(
-                alarmId,
-                AlarmScheduler(context)
-            )
+            val repository = AlarmRepository(db.alarmDao(), SupabaseAlarmDataSource())
+            val scheduler = AlarmScheduler(context)
+            repository.disableOneTimeAlarmAfterFire(alarmId, scheduler)
         }
     }
 }
 
-private fun vibrate(
-    vibrator: Vibrator
-) {
-
+// Vibrate device on shake
+private fun vibrate(vibrator: Vibrator) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-
         vibrator.vibrate(
-            VibrationEffect.createOneShot(
-                200,
-                VibrationEffect.DEFAULT_AMPLITUDE
-            )
+            VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE)
         )
-
     } else {
-
+        @Suppress("DEPRECATION")
         vibrator.vibrate(200)
     }
 }

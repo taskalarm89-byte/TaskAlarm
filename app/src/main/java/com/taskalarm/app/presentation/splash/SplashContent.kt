@@ -28,11 +28,13 @@ import androidx.compose.ui.unit.dp
 import com.taskalarm.app.R
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable UI for Splash screen with logo animation
 @Composable
 fun SplashContent() {
     val scale = remember { Animatable(0.5f) }
     val alpha = remember { Animatable(0f) }
 
+    // Start entrance animation when screen opens
     LaunchedEffect(Unit) {
         alpha.animateTo(
             targetValue = 1f,
@@ -54,6 +56,7 @@ fun SplashContent() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
+            // App Logo
             Image(
                 painter = painterResource(id = R.drawable.ic_taskalarm_logo),
                 contentDescription = null,
@@ -65,6 +68,7 @@ fun SplashContent() {
 
             Spacer(modifier = Modifier.height(28.dp))
 
+            // App Name Title
             Text(
                 text = "TaskAlarm",
                 style = MaterialTheme.typography.headlineLarge,
@@ -75,6 +79,7 @@ fun SplashContent() {
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            // App Tagline
             Text(
                 text = "Never miss what matters",
                 style = MaterialTheme.typography.bodyMedium,

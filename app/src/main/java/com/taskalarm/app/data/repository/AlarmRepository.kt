@@ -10,46 +10,42 @@ import com.taskalarm.app.data.remote.toInsertDto
 import com.taskalarm.app.utils.alarm.AlarmScheduler
 import io.github.jan.supabase.auth.auth
 
+// Repository to handle local and remote alarm data operations
 class AlarmRepository(
     private val alarmDao: AlarmDao,
     private val remoteDataSource: SupabaseAlarmDataSource
 ) {
 
-    fun getAlarms() =
-        alarmDao.getAlarms()
+    // Get live list of alarms from local database
+    fun getAlarms() = alarmDao.getAlarms()
 
-    suspend fun getAlarmById(
-        alarmId: Int
-    ) =
-        alarmDao.getAlarmById(alarmId)
-
-    suspend fun insertAlarm(
-        alarm: AlarmEntity
-    ): Long =
-        alarmDao.insertAlarm(alarm)
-
-    suspend fun updateAlarm(
-        alarm: AlarmEntity
-    ) =
-        alarmDao.updateAlarm(alarm)
-
-    suspend fun deleteAlarm(
-        alarm: AlarmEntity
-    ) =
-        alarmDao.deleteAlarm(alarm)
-
-    suspend fun updateAlarmStatus(
-        alarm: AlarmEntity,
-        enabled: Boolean
-    ) {
-
-        alarmDao.updateAlarm(
-            alarm.copy(
-                enabled = enabled
-            )
-        )
+    // Get a single alarm by ID
+    suspend fun getAlarmById(alarmId: Int): AlarmEntity? {
+        return alarmDao.getAlarmById(alarmId)
     }
 
+    // Insert new alarm locally
+    suspend fun insertAlarm(alarm: AlarmEntity): Long {
+        return alarmDao.insertAlarm(alarm)
+    }
+
+    // Update alarm locally
+    suspend fun updateAlarm(alarm: AlarmEntity) {
+        alarmDao.updateAlarm(alarm)
+    }
+
+    // Delete alarm locally
+    suspend fun deleteAlarm(alarm: AlarmEntity) {
+        alarmDao.deleteAlarm(alarm)
+    }
+
+    // Enable or disable an alarm
+    suspend fun updateAlarmStatus(alarm: AlarmEntity, enabled: Boolean) {
+        val updatedAlarm = alarm.copy(enabled = enabled)
+        alarmDao.updateAlarm(updatedAlarm)
+    }
+
+    // Disable one-time alarm after it rings
     suspend fun disableOneTimeAlarmAfterFire(
         alarmId: Int,
         scheduler: AlarmScheduler? = null
@@ -57,20 +53,22 @@ class AlarmRepository(
         val alarm = alarmDao.getAlarmById(alarmId) ?: return
         if (alarm.repeatDaily || !alarm.enabled) return
 
-        val disabled = alarm.copy(enabled = false, isSynced = false)
-        alarmDao.updateAlarm(disabled)
-        scheduler?.cancelAlarm(disabled)
+        val disabledAlarm = alarm.copy(enabled = false, isSynced = false)
+        alarmDao.updateAlarm(disabledAlarm)
 
-        val userId = SupabaseClient.client.auth.currentUserOrNull()?.id
-        if (userId != null) {
+        scheduler?.cancelAlarm(disabledAlarm)
+
+        val currentUser = SupabaseClient.client.auth.currentUserOrNull()
+        if (currentUser != null) {
             try {
-                syncAlarmToRemote(disabled, userId, isNew = false)
+                syncAlarmToRemote(disabledAlarm, currentUser.id, isNew = false)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
     }
 
+    // Sync an alarm with Supabase remote backend
     suspend fun syncAlarmToRemote(
         alarm: AlarmEntity,
         userId: String,
@@ -82,76 +80,79 @@ class AlarmRepository(
                 val remoteDto = remoteDataSource.insertAlarm(insertDto)
 
                 alarmDao.deleteAlarm(alarm)
-                alarmDao.insertAlarm(remoteDto.toEntity().copy(isSynced = true))
+                val syncedEntity = remoteDto.toEntity().copy(isSynced = true)
+                alarmDao.insertAlarm(syncedEntity)
             } else {
                 val dto = alarm.toDto(userId)
                 remoteDataSource.updateAlarm(dto)
-                alarmDao.updateAlarm(alarm.copy(isSynced = true))
+                val syncedEntity = alarm.copy(isSynced = true)
+                alarmDao.updateAlarm(syncedEntity)
             }
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
+    // Refresh remote alarms and merge with local database
     suspend fun refreshRemoteAlarms() {
         try {
             val remoteAlarms = remoteDataSource.getRemoteAlarms()
-            val remoteIds = remoteAlarms.map { it.id }.toSet()
-            
-            val userId = SupabaseClient.client.auth.currentUserOrNull()?.id
-            
-            if (userId != null) {
-                val unsynced = alarmDao.getUnsyncedAlarms()
-                for (alarm in unsynced) {
-                    val isNew = !remoteIds.contains(alarm.id)
-                    syncAlarmToRemote(alarm, userId, isNew)
+            val currentUser = SupabaseClient.client.auth.currentUserOrNull()
+
+            if (currentUser != null) {
+                val unsyncedList = alarmDao.getUnsyncedAlarms()
+                for (alarm in unsyncedList) {
+                    var existsRemotely = false
+                    for (remote in remoteAlarms) {
+                        if (remote.id == alarm.id) {
+                            existsRemotely = true
+                            break
+                        }
+                    }
+                    val isNew = !existsRemotely
+                    syncAlarmToRemote(alarm, currentUser.id, isNew)
                 }
             }
-            
-            val finalRemoteAlarms = if (userId != null && alarmDao.getUnsyncedAlarms().isNotEmpty()) {
-                remoteDataSource.getRemoteAlarms()
-            } else {
-                remoteDataSource.getRemoteAlarms()
-            }
 
-            val localBeforeMerge = alarmDao.getAllAlarmsSnapshot()
-            val disabledAlarmIds = localBeforeMerge
-                .filter { !it.enabled }
-                .map { it.id }
-                .toSet()
+            val finalRemoteAlarms = remoteDataSource.getRemoteAlarms()
+            val localSnapshot = alarmDao.getAllAlarmsSnapshot()
+
+            // Keep track of disabled alarms
+            val disabledIds = mutableSetOf<Int>()
+            for (alarm in localSnapshot) {
+                if (!alarm.enabled) {
+                    disabledIds.add(alarm.id)
+                }
+            }
 
             alarmDao.deleteSyncedAlarms()
 
-            finalRemoteAlarms.forEach { dto ->
-                val enabled = dto.id !in disabledAlarmIds && dto.enabled
-                alarmDao.insertAlarm(
-                    dto.toEntity().copy(enabled = enabled, isSynced = true)
+            for (dto in finalRemoteAlarms) {
+                val isCurrentlyDisabled = disabledIds.contains(dto.id)
+                val isEnabled = !isCurrentlyDisabled && dto.enabled
+
+                val entityToSave = dto.toEntity().copy(
+                    enabled = isEnabled,
+                    isSynced = true
                 )
+                alarmDao.insertAlarm(entityToSave)
             }
-
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
 
-    suspend fun deleteRemoteAlarm(
-        alarmId: Int
-    ) {
-
+    // Delete alarm from remote server
+    suspend fun deleteRemoteAlarm(alarmId: Int) {
         try {
-
-            remoteDataSource.deleteAlarm(
-                alarmId
-            )
-
+            remoteDataSource.deleteAlarm(alarmId)
         } catch (e: Exception) {
-
             e.printStackTrace()
         }
     }
-    
-    suspend fun clearLocalCache() {
 
+    // Clear all local alarms from database
+    suspend fun clearLocalCache() {
         alarmDao.deleteAllAlarms()
     }
 }

@@ -23,42 +23,45 @@ import com.taskalarm.app.utils.alarm.AlarmScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+// Main activity of the TaskAlarm application
 class MainActivity : ComponentActivity() {
 
+    // Simple state variables to track alarm intent actions
     private var openAlarmRequest by mutableIntStateOf(0)
     private var triggeringAlarmId by mutableIntStateOf(-1)
     private var triggeringRepeatDaily by mutableStateOf(true)
 
+    // Launcher to ask for notification permission on Android 13+
     private val notificationPermissionLauncher =
-        registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
-    override fun onCreate(
-        savedInstanceState: Bundle?
-    ) {
-
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Ask for notification permission if running on Android 13 (Tiramisu) or higher
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
+            val permissionCheck = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+            if (permissionCheck != PackageManager.PERMISSION_GRANTED) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
 
+        // Process any alarm extras from launch intent
         handleAlarmIntent(intent)
 
+        // Reschedule alarms when app opens normally (not from alarm trigger)
         val openingFromAlarm = intent.getBooleanExtra("open_alarm_screen", false)
         if (!openingFromAlarm) {
             lifecycleScope.launch(Dispatchers.IO) {
-                AlarmScheduler(applicationContext).rescheduleAllEnabledAlarms()
+                val scheduler = AlarmScheduler(applicationContext)
+                scheduler.rescheduleAllEnabledAlarms()
             }
         }
 
+        // Show activity over lockscreen if alarm is ringing
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -76,14 +79,11 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
 
-        val initialOpenAlarm = openingFromAlarm
-
+        // Set Jetpack Compose UI content
         setContent {
-
             TaskAlarmTheme {
-
                 TaskAlarmNavGraph(
-                    initialOpenAlarm = initialOpenAlarm,
+                    initialOpenAlarm = openingFromAlarm,
                     openAlarmRequest = openAlarmRequest,
                     triggeringAlarmId = triggeringAlarmId,
                     triggeringRepeatDaily = triggeringRepeatDaily
@@ -98,12 +98,12 @@ class MainActivity : ComponentActivity() {
         handleAlarmIntent(intent)
     }
 
+    // Helper function to read alarm details from intent
     private fun handleAlarmIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra("open_alarm_screen", false) == true) {
+        if (intent != null && intent.getBooleanExtra("open_alarm_screen", false)) {
             openAlarmRequest++
             triggeringAlarmId = intent.getIntExtra("alarm_id", -1)
             triggeringRepeatDaily = intent.getBooleanExtra("repeat_daily", true)
         }
     }
-
 }

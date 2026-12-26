@@ -2,34 +2,25 @@ package com.taskalarm.app.data.remote
 
 import io.github.jan.supabase.postgrest.from
 
+// Data source for Supabase database operations
 class SupabaseAlarmDataSource {
 
-    private val client =
-        SupabaseClient.client
+    private val client = SupabaseClient.client
 
-    suspend fun getRemoteAlarms():
-            List<AlarmDto> {
-
-        return client
-            .from("alarms")
-            .select()
-            .decodeList()
+    // Fetch all remote alarms from server
+    suspend fun getRemoteAlarms(): List<AlarmDto> {
+        return client.from("alarms").select().decodeList()
     }
 
-    suspend fun insertAlarm(
-        alarm: AlarmInsertDto
-    ): AlarmDto {
-        return client
-            .from("alarms")
-            .insert(alarm) {
-                select()
-            }.decodeSingle<AlarmDto>()
+    // Insert new alarm on server
+    suspend fun insertAlarm(alarm: AlarmInsertDto): AlarmDto {
+        return client.from("alarms").insert(alarm) {
+            select()
+        }.decodeSingle<AlarmDto>()
     }
 
-    suspend fun updateAlarm(
-        alarm: AlarmDto
-    ) {
-
+    // Update existing alarm on server
+    suspend fun updateAlarm(alarm: AlarmDto) {
         val updateDto = AlarmInsertDto(
             userId = alarm.userId,
             hour = alarm.hour,
@@ -39,35 +30,19 @@ class SupabaseAlarmDataSource {
             taskType = alarm.taskType
         )
 
-        client
-            .from("alarms")
-            .update(updateDto) {
-
-                filter {
-
-                    eq(
-                        "id",
-                        alarm.id
-                    )
-                }
+        client.from("alarms").update(updateDto) {
+            filter {
+                eq("id", alarm.id)
             }
+        }
     }
 
-    suspend fun deleteAlarm(
-        alarmId: Int
-    ) {
-
-        client
-            .from("alarms")
-            .delete {
-
-                filter {
-
-                    eq(
-                        "id",
-                        alarmId
-                    )
-                }
+    // Delete alarm from server
+    suspend fun deleteAlarm(alarmId: Int) {
+        client.from("alarms").delete {
+            filter {
+                eq("id", alarmId)
             }
+        }
     }
 }

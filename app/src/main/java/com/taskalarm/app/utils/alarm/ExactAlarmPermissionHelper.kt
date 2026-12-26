@@ -10,17 +10,22 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 
+// Helper object for managing exact alarm & battery optimization permissions
 object ExactAlarmPermissionHelper {
 
-    fun isPermissionRequired(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Check if exact alarm permission is required (Android 12+)
+    fun isPermissionRequired(): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    }
 
+    // Check if app can schedule exact alarms
     fun canScheduleExactAlarms(context: Context): Boolean {
         if (!isPermissionRequired()) return true
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         return alarmManager.canScheduleExactAlarms()
     }
 
+    // Open exact alarm settings page
     fun openAlarmsAndRemindersSettings(context: Context): Boolean {
         if (!isPermissionRequired()) {
             Toast.makeText(
@@ -63,6 +68,7 @@ object ExactAlarmPermissionHelper {
         return false
     }
 
+    // Open battery optimization settings page
     fun openBatteryOptimizationSettings(context: Context): Boolean {
         val packageUri = Uri.parse("package:${context.packageName}")
         val launchContext = context.findActivity() ?: context
@@ -86,7 +92,6 @@ object ExactAlarmPermissionHelper {
                 launchContext.startActivity(intent)
                 return true
             } catch (_: Exception) {
-                // try next fallback
             }
         }
 
@@ -98,6 +103,7 @@ object ExactAlarmPermissionHelper {
         return false
     }
 
+    // Extension method to extract Activity from Context
     private fun Context.findActivity(): Activity? {
         var current: Context? = this
         while (current is ContextWrapper) {

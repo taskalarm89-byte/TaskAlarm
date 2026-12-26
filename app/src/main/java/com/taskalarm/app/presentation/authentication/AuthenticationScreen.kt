@@ -5,23 +5,22 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
+// Screen wrapper binding ViewModel state to AuthContent
 @Composable
 fun AuthScreen(
     viewModel: AuthViewModel = viewModel(),
     onAuthSuccess: () -> Unit
 ) {
-
-    val state by viewModel.state
-        .collectAsStateWithLifecycle()
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     AuthContent(
         state = state,
-        onEmailChange = viewModel::updateEmail,
-        onPasswordChange = viewModel::updatePassword,
+        onEmailChange = { email -> viewModel.updateEmail(email) },
+        onPasswordChange = { password -> viewModel.updatePassword(password) },
         onSubmit = {
             viewModel.authenticate(onAuthSuccess)
         },
-        onToggleMode = viewModel::switchAuthType,
-        onErrorShown = viewModel::clearError
+        onToggleMode = { viewModel.switchAuthType() },
+        onErrorShown = { viewModel.clearError() }
     )
 }

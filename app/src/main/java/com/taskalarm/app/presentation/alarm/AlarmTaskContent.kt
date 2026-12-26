@@ -42,12 +42,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable UI for Alarm Ringing & Task Completion Screen
 @Composable
 fun AlarmTaskContent(
     state: AlarmTaskUiState,
     onFakeProgress: () -> Unit,
     onGoHome: () -> Unit
 ) {
+    // Pulse animation for bell icon
     val infiniteTransition = rememberInfiniteTransition(label = "")
     val pulseScale = infiniteTransition.animateFloat(
         initialValue = 1f,
@@ -72,6 +74,7 @@ fun AlarmTaskContent(
         ) {
             Spacer(modifier = Modifier.height(48.dp))
 
+            // Alarm Header Section
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -123,6 +126,7 @@ fun AlarmTaskContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Task Progress Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -169,8 +173,9 @@ fun AlarmTaskContent(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    val percentInt = (state.progress * 100).toInt()
                     Text(
-                        text = "${(state.progress * 100).toInt()}% Completed",
+                        text = "$percentInt% Completed",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
@@ -180,6 +185,7 @@ fun AlarmTaskContent(
 
             Spacer(modifier = Modifier.weight(1f))
 
+            // Bottom Buttons (Simulate Task or Go Home)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +18,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.taskalarm.app.R
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable UI for app settings screen
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
@@ -58,9 +58,11 @@ fun SettingsContent(
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Show message snackbar if present
     LaunchedEffect(state.message) {
-        state.message?.let {
-            snackbarHostState.showSnackbar(it)
+        val messageText = state.message
+        if (messageText != null) {
+            snackbarHostState.showSnackbar(messageText)
             onMessageShown()
         }
     }
@@ -86,6 +88,7 @@ fun SettingsContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // App Information Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -141,6 +144,7 @@ fun SettingsContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // General Settings Section
             Text(
                 text = "General",
                 style = MaterialTheme.typography.titleSmall,
@@ -166,7 +170,14 @@ fun SettingsContent(
                         .fillMaxWidth()
                         .padding(vertical = 8.dp)
                 ) {
+                    // Alarms & Reminders system permission setting item
                     if (showExactAlarmPermission) {
+                        val alarmIconColor = if (exactAlarmPermissionGranted) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        }
+
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -177,11 +188,7 @@ fun SettingsContent(
                             Icon(
                                 imageVector = Icons.Default.Alarm,
                                 contentDescription = null,
-                                tint = if (exactAlarmPermissionGranted) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.error
-                                },
+                                tint = alarmIconColor,
                                 modifier = Modifier.size(24.dp)
                             )
 
@@ -193,18 +200,20 @@ fun SettingsContent(
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                                val alarmSubtext = if (exactAlarmPermissionGranted) {
+                                    "Allowed — alarms can ring on time"
+                                } else {
+                                    "Not allowed — tap to enable in system settings"
+                                }
+                                val alarmSubtextColor = if (exactAlarmPermissionGranted) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
                                 Text(
-                                    text = if (exactAlarmPermissionGranted) {
-                                        "Allowed — alarms can ring on time"
-                                    } else {
-                                        "Not allowed — tap to enable in system settings"
-                                    },
+                                    text = alarmSubtext,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (exactAlarmPermissionGranted) {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    } else {
-                                        MaterialTheme.colorScheme.error
-                                    }
+                                    color = alarmSubtextColor
                                 )
                             }
 
@@ -221,6 +230,7 @@ fun SettingsContent(
                         )
                     }
 
+                    // Battery optimization system setting item
                     if (showExactAlarmPermission) {
                         Row(
                             modifier = Modifier
@@ -264,6 +274,7 @@ fun SettingsContent(
                         )
                     }
 
+                    // Clear local cache setting item
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -298,6 +309,7 @@ fun SettingsContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Account Section
             Text(
                 text = "Account",
                 style = MaterialTheme.typography.titleSmall,

@@ -2,6 +2,8 @@ package com.taskalarm.app.navigation
 
 import kotlinx.serialization.Serializable
 
+// Navigation route definitions for Jetpack Compose Navigation
+
 @Serializable
 object SplashRoute
 

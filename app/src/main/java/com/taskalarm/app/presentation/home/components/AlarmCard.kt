@@ -1,7 +1,6 @@
 package com.taskalarm.app.presentation.home.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,12 +30,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.taskalarm.app.data.local.AlarmEntity
 
+// Composable function for individual Alarm card item in list
 @Composable
 fun AlarmCard(
     alarm: AlarmEntity,
     onClick: () -> Unit,
     onToggle: (Boolean) -> Unit = {}
 ) {
+    // Format hour and minute string (e.g. 07:30)
+    val formattedHour = if (alarm.hour < 10) "0${alarm.hour}" else "${alarm.hour}"
+    val formattedMinute = if (alarm.minute < 10) "0${alarm.minute}" else "${alarm.minute}"
+    val timeText = "$formattedHour:$formattedMinute"
+
+    val repeatText = if (alarm.repeatDaily) "Daily" else "Once"
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -60,27 +67,47 @@ fun AlarmCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Alarm Icon container
+                val iconBackgroundColor = if (alarm.enabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f)
+                }
+
+                val iconTintColor = if (alarm.enabled) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f)
+                }
+
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (alarm.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.1f),
+                    color = iconBackgroundColor,
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Alarm,
                         contentDescription = null,
-                        tint = if (alarm.enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                        tint = iconTintColor,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(16.dp))
 
+                // Time and task details column
                 Column {
+                    val timeTextColor = if (alarm.enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    }
+
                     Text(
-                        text = String.format("%02d:%02d", alarm.hour, alarm.minute),
+                        text = timeText,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (alarm.enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                        color = timeTextColor
                     )
 
                     Spacer(modifier = Modifier.height(4.dp))
@@ -98,7 +125,7 @@ fun AlarmCard(
                         Spacer(modifier = Modifier.width(4.dp))
 
                         Text(
-                            text = if (alarm.repeatDaily) "Daily" else "Once",
+                            text = repeatText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                         )
@@ -115,6 +142,7 @@ fun AlarmCard(
                 }
             }
 
+            // Enable / Disable switch
             Switch(
                 checked = alarm.enabled,
                 onCheckedChange = { enabled -> onToggle(enabled) },

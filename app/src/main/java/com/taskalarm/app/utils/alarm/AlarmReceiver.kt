@@ -14,12 +14,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
+// BroadcastReceiver to handle alarm triggers from AlarmManager
 class AlarmReceiver : BroadcastReceiver() {
 
-    override fun onReceive(
-        context: Context,
-        intent: Intent
-    ) {
+    override fun onReceive(context: Context, intent: Intent) {
         val pendingResult = goAsync()
         val appContext = context.applicationContext
 
@@ -29,6 +27,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val hour = intent.getIntExtra("hour", 0)
         val minute = intent.getIntExtra("minute", 0)
 
+        // Wake CPU to ensure alarm fires even if device is sleeping
         val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakeLock = powerManager.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
@@ -42,33 +41,29 @@ class AlarmReceiver : BroadcastReceiver() {
             try {
                 val scheduler = AlarmScheduler(appContext)
 
+                // Reschedule for next day if alarm repeats daily
                 if (repeatDaily && alarmId != -1) {
-                    scheduler.scheduleAlarm(
-                        AlarmEntity(
-                            id = alarmId,
-                            hour = hour,
-                            minute = minute,
-                            enabled = true,
-                            repeatDaily = true,
-                            taskType = taskType ?: "SHAKE"
-                        )
+                    val entity = AlarmEntity(
+                        id = alarmId,
+                        hour = hour,
+                        minute = minute,
+                        enabled = true,
+                        repeatDaily = true,
+                        taskType = taskType ?: "SHAKE"
                     )
+                    scheduler.scheduleAlarm(entity)
                 } else if (!repeatDaily && alarmId != -1) {
+                    // Disable one-time alarm
                     try {
                         val db = DatabaseProvider.provideDatabase(appContext)
-                        val repository = AlarmRepository(
-                            db.alarmDao(),
-                            SupabaseAlarmDataSource()
-                        )
-                        repository.disableOneTimeAlarmAfterFire(
-                            alarmId,
-                            scheduler
-                        )
+                        val repository = AlarmRepository(db.alarmDao(), SupabaseAlarmDataSource())
+                        repository.disableOneTimeAlarmAfterFire(alarmId, scheduler)
                     } catch (e: Exception) {
                         e.printStackTrace()
                     }
                 }
 
+                // Start alarm ringing foreground service
                 startAlarmRinging(appContext, taskType, alarmId, repeatDaily)
             } finally {
                 if (wakeLock.isHeld) {
@@ -79,6 +74,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
     }
 
+    // Helper method to start Foreground AlarmService
     private fun startAlarmRinging(
         context: Context,
         taskType: String?,

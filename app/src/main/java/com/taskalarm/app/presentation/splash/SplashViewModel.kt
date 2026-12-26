@@ -10,51 +10,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+// ViewModel for checking user authentication status on startup
 class SplashViewModel : ViewModel() {
 
-    private val _startDestination =
-        MutableStateFlow<SplashRoute?>(null)
-
-    val startDestination: StateFlow<SplashRoute?> =
-        _startDestination
+    private val _startDestination = MutableStateFlow<SplashRoute?>(null)
+    val startDestination: StateFlow<SplashRoute?> = _startDestination
 
     init {
         checkAuthState()
     }
 
+    // Check if user is already signed in
     private fun checkAuthState() {
-
         viewModelScope.launch {
-
             SupabaseClient.client.auth.sessionStatus.collect { status ->
-
-                when (status) {
-
-                    is SessionStatus.Authenticated -> {
-
-                        delay(SPLASH_DELAY)
-
-                        _startDestination.value = SplashRoute.Home
-                    }
-
-                    is SessionStatus.NotAuthenticated -> {
-
-                        delay(SPLASH_DELAY)
-
-                        _startDestination.value = SplashRoute.Auth
-                    }
-
-                    else -> Unit
+                if (status is SessionStatus.Authenticated) {
+                    delay(1000L)
+                    _startDestination.value = SplashRoute.Home
+                } else if (status is SessionStatus.NotAuthenticated) {
+                    delay(1000L)
+                    _startDestination.value = SplashRoute.Auth
                 }
             }
         }
     }
-
-    companion object {
-        private const val SPLASH_DELAY = 1000L
-    }
 }
 
+// Navigation destination enum for Splash
 enum class SplashRoute {
     Home,
     Auth

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -31,6 +32,7 @@ import com.taskalarm.app.presentation.home.components.AlarmCard
 import com.taskalarm.app.presentation.home.components.EmptyHome
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable function for main Home screen UI layout
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeContent(
@@ -46,7 +48,7 @@ fun HomeContent(
             TopAppBar(
                 title = {
                     Text(
-                        "TaskAlarm",
+                        text = "TaskAlarm",
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -68,7 +70,7 @@ fun HomeContent(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddAlarm,
-                shape = androidx.compose.foundation.shape.CircleShape,
+                shape = CircleShape,
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 elevation = FloatingActionButtonDefaults.elevation(
@@ -84,9 +86,11 @@ fun HomeContent(
             }
         }
     ) { padding ->
+        // Show empty screen message if no alarms exist
         if (state.alarms.isEmpty()) {
             EmptyHome()
         } else {
+            // Scrollable list of alarm cards
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -101,7 +105,7 @@ fun HomeContent(
             ) {
                 items(
                     items = state.alarms,
-                    key = { it.id }
+                    key = { alarm -> alarm.id }
                 ) { alarm ->
                     AlarmCard(
                         alarm = alarm,
@@ -136,14 +140,6 @@ fun HomePreviewLight() {
                         repeatDaily = false,
                         taskType = "MATH",
                         enabled = false
-                    ),
-                    AlarmEntity(
-                        id = 3,
-                        hour = 22,
-                        minute = 0,
-                        repeatDaily = true,
-                        taskType = "WALK",
-                        enabled = true
                     )
                 )
             )
@@ -165,14 +161,6 @@ fun HomePreviewDark() {
                         repeatDaily = true,
                         taskType = "SHAKE",
                         enabled = true
-                    ),
-                    AlarmEntity(
-                        id = 2,
-                        hour = 8,
-                        minute = 15,
-                        repeatDaily = false,
-                        taskType = "MATH",
-                        enabled = false
                     )
                 )
             )

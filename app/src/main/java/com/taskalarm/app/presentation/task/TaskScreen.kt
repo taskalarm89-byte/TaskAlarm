@@ -11,85 +11,47 @@ import com.taskalarm.app.data.remote.SupabaseAlarmDataSource
 import com.taskalarm.app.data.repository.AlarmRepository
 import com.taskalarm.app.utils.alarm.AlarmScheduler
 
+// TaskScreen wrapper connecting ViewModel with UI
 @Composable
 fun TaskScreen(
     alarmId: Int? = null,
     onSaved: () -> Unit
 ) {
-
     val context = LocalContext.current
 
-    val database =
-        DatabaseProvider.provideDatabase(context)
+    val database = DatabaseProvider.provideDatabase(context)
+    val remoteDataSource = SupabaseAlarmDataSource()
+    val repository = AlarmRepository(database.alarmDao(), remoteDataSource)
+    val scheduler = AlarmScheduler(context)
 
-    val remoteDataSource =
-        SupabaseAlarmDataSource()
+    val factory = TaskViewModelFactory(repository, scheduler)
+    val viewModel: TaskViewModel = viewModel(factory = factory)
+    val state by viewModel.state.collectAsState()
 
-    val repository =
-        AlarmRepository(
-            database.alarmDao(),
-            remoteDataSource
-        )
-
-    val scheduler =
-        AlarmScheduler(context)
-
-    val factory =
-        TaskViewModelFactory(
-            repository,
-            scheduler
-        )
-
-    val viewModel: TaskViewModel =
-        viewModel(factory = factory)
-
-    val state by viewModel.state
-        .collectAsState()
-
+    // Load alarm details if editing existing alarm
     LaunchedEffect(alarmId) {
-
-        alarmId?.let {
-
-            viewModel.loadAlarm(it)
+        if (alarmId != null) {
+            viewModel.loadAlarm(alarmId)
         }
     }
 
     TaskContent(
         state = state,
-
-        onHourChange = {
-
-            viewModel.updateHour(
-                it.toIntOrNull() ?: 0
-            )
+        onHourChange = { value ->
+            val hourInt = value.toIntOrNull() ?: 0
+            viewModel.updateHour(hourInt)
         },
-
-        onMinuteChange = {
-
-            viewModel.updateMinute(
-                it.toIntOrNull() ?: 0
-            )
+        onMinuteChange = { value ->
+            val minuteInt = value.toIntOrNull() ?: 0
+            viewModel.updateMinute(minuteInt)
         },
-
-        onRepeatChange =
-            viewModel::updateRepeat,
-
-        onTaskTypeChange =
-            viewModel::updateTaskType,
-
+        onRepeatChange = { repeat -> viewModel.updateRepeat(repeat) },
+        onTaskTypeChange = { taskType -> viewModel.updateTaskType(taskType) },
         onSave = {
-
-            viewModel.saveAlarm(
-                onSaved
-            )
+            viewModel.saveAlarm(onSaved)
         },
-
         onDelete = {
-
-            viewModel.deleteAlarm {
-
-                onSaved()
-            }
+            viewModel.deleteAlarm(onSaved)
         }
     )
 }

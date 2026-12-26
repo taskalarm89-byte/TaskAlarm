@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.taskalarm.app.R
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable UI displayed when no alarms exist in list
 @Composable
 fun EmptyHome() {
     Column(

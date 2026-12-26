@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.Intent
 import com.taskalarm.app.MainActivity
 
+// Helper object to launch MainActivity when an alarm fires
 object AlarmActivityLauncher {
 
+    // Launch MainActivity with alarm intent extras
     fun launch(
         context: Context,
         taskType: String?,

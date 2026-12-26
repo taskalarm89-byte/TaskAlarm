@@ -10,143 +10,85 @@ import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// ViewModel for creating, updating, or deleting an alarm
 class TaskViewModel(
     private val repository: AlarmRepository,
     private val scheduler: AlarmScheduler
 ) : ViewModel() {
 
-    private val _state =
-        MutableStateFlow(TaskUiState())
-
-    val state: StateFlow<TaskUiState> =
-        _state.asStateFlow()
+    private val _state = MutableStateFlow(TaskUiState())
+    val state: StateFlow<TaskUiState> = _state.asStateFlow()
 
     private var currentAlarmId: Int? = null
-
     private var currentEnabledState = true
 
-    fun updateHour(
-        hour: Int
-    ) {
-
-        _state.update {
-            it.copy(hour = hour)
-        }
+    fun updateHour(hour: Int) {
+        _state.value = _state.value.copy(hour = hour)
     }
 
-    fun updateMinute(
-        minute: Int
-    ) {
-
-        _state.update {
-            it.copy(minute = minute)
-        }
+    fun updateMinute(minute: Int) {
+        _state.value = _state.value.copy(minute = minute)
     }
 
-    fun updateRepeat(
-        value: Boolean
-    ) {
-
-        _state.update {
-            it.copy(repeatDaily = value)
-        }
+    fun updateRepeat(value: Boolean) {
+        _state.value = _state.value.copy(repeatDaily = value)
     }
 
-    fun updateTaskType(
-        value: String
-    ) {
-
-        _state.update {
-            it.copy(taskType = value)
-        }
+    fun updateTaskType(value: String) {
+        _state.value = _state.value.copy(taskType = value)
     }
 
-    fun loadAlarm(
-        alarmId: Int
-    ) {
-
+    // Load existing alarm data into form fields
+    fun loadAlarm(alarmId: Int) {
         currentAlarmId = alarmId
-
         viewModelScope.launch {
-
-            val alarm =
-                repository.getAlarmById(alarmId)
-                    ?: return@launch
-
-            currentEnabledState =
-                alarm.enabled
-
-            _state.value =
-                TaskUiState(
+            val alarm = repository.getAlarmById(alarmId)
+            if (alarm != null) {
+                currentEnabledState = alarm.enabled
+                _state.value = TaskUiState(
                     hour = alarm.hour,
-
                     minute = alarm.minute,
-
-                    repeatDaily =
-                        alarm.repeatDaily,
-
-                    taskType =
-                        alarm.taskType,
-
+                    repeatDaily = alarm.repeatDaily,
+                    taskType = alarm.taskType,
                     isEditMode = true
                 )
+            }
         }
     }
 
-    fun saveAlarm(
-        onSaved: () -> Unit
-    ) {
-
+    // Save alarm locally and sync with Supabase server
+    fun saveAlarm(onSaved: () -> Unit) {
         if (_state.value.loading) return
-        _state.update { it.copy(loading = true) }
+        _state.value = _state.value.copy(loading = true)
 
         viewModelScope.launch {
-
             val currentState = _state.value
+            val isNew = currentAlarmId == null
+            val alarmIdToUse = currentAlarmId ?: 0
 
-            val alarm = AlarmEntity(
-
-                id = currentAlarmId ?: 0,
-
+            val alarmToSave = AlarmEntity(
+                id = alarmIdToUse,
                 hour = currentState.hour,
-
                 minute = currentState.minute,
-
-                repeatDaily =
-                    currentState.repeatDaily,
-
-                enabled =
-                    currentEnabledState,
-
-                taskType =
-                    currentState.taskType
+                repeatDaily = currentState.repeatDaily,
+                enabled = currentEnabledState,
+                taskType = currentState.taskType
             )
 
-            val isNew = currentAlarmId == null
             val savedId = if (isNew) {
-                repository.insertAlarm(alarm).toInt()
+                repository.insertAlarm(alarmToSave).toInt()
             } else {
-                repository.updateAlarm(alarm)
-                alarm.id
+                repository.updateAlarm(alarmToSave)
+                alarmToSave.id
             }
 
-            val userId =
-                SupabaseClient.client
-                    .auth
-                    .currentUserOrNull()
-                    ?.id
+            val finalAlarm = alarmToSave.copy(id = savedId)
 
-            val finalAlarm = alarm.copy(id = savedId)
-
-            if (userId != null) {
-                repository.syncAlarmToRemote(
-                    finalAlarm,
-                    userId,
-                    isNew
-                )
+            val currentUser = SupabaseClient.client.auth.currentUserOrNull()
+            if (currentUser != null) {
+                repository.syncAlarmToRemote(finalAlarm, currentUser.id, isNew)
             }
 
             if (finalAlarm.enabled) {
@@ -155,51 +97,35 @@ class TaskViewModel(
                 scheduler.cancelAlarm(finalAlarm)
             }
 
-            _state.update { it.copy(loading = false) }
+            _state.value = _state.value.copy(loading = false)
             onSaved()
         }
     }
 
-    fun deleteAlarm(
-        onDeleted: () -> Unit
-    ) {
-
-        val alarmId =
-            currentAlarmId ?: return
-
+    // Delete existing alarm
+    fun deleteAlarm(onDeleted: () -> Unit) {
+        val alarmId = currentAlarmId ?: return
         if (_state.value.loading) return
-        _state.update { it.copy(loading = true) }
+        _state.value = _state.value.copy(loading = true)
 
         viewModelScope.launch {
-
-            val alarm =
-                repository.getAlarmById(alarmId)
-                    ?: return@launch
-
-            repository.deleteAlarm(alarm)
-
-            repository.deleteRemoteAlarm(
-                alarm.id
-            )
-
-            scheduler.cancelAlarm(alarm)
-
-            _state.update { it.copy(loading = false) }
+            val alarm = repository.getAlarmById(alarmId)
+            if (alarm != null) {
+                repository.deleteAlarm(alarm)
+                repository.deleteRemoteAlarm(alarm.id)
+                scheduler.cancelAlarm(alarm)
+            }
+            _state.value = _state.value.copy(loading = false)
             onDeleted()
         }
     }
 
-    fun disableAlarm(
-        alarm: AlarmEntity
-    ) {
-
+    // Disable alarm helper function
+    fun disableAlarm(alarm: AlarmEntity) {
         viewModelScope.launch {
-
-            repository.updateAlarm(
-                alarm.copy(enabled = false)
-            )
-
-            scheduler.cancelAlarm(alarm)
+            val disabledAlarm = alarm.copy(enabled = false)
+            repository.updateAlarm(disabledAlarm)
+            scheduler.cancelAlarm(disabledAlarm)
         }
     }
 }

@@ -2,7 +2,6 @@ package com.taskalarm.app.presentation.task
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.taskalarm.app.ui.theme.TaskAlarmTheme
 
+// Composable UI for Creating / Editing an Alarm
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskContent(
@@ -73,12 +73,18 @@ fun TaskContent(
         is24Hour = true
     )
 
+    // Format hour and minute strings
+    val formattedHour = if (state.hour < 10) "0${state.hour}" else "${state.hour}"
+    val formattedMinute = if (state.minute < 10) "0${state.minute}" else "${state.minute}"
+    val timeDisplay = "$formattedHour:$formattedMinute"
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
+                    val titleText = if (state.isEditMode) "Edit Alarm" else "New Alarm"
                     Text(
-                        text = if (state.isEditMode) "Edit Alarm" else "New Alarm",
+                        text = titleText,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -98,6 +104,7 @@ fun TaskContent(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
 
+            // Time Selection Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -137,7 +144,7 @@ fun TaskContent(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                         Text(
-                            text = String.format("%02d:%02d", state.hour, state.minute),
+                            text = timeDisplay,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -159,6 +166,7 @@ fun TaskContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Repeat & Task Settings Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -195,8 +203,9 @@ fun TaskContent(
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            val repeatSubtext = if (state.repeatDaily) "Alarm rings every day" else "Alarm rings once"
                             Text(
-                                text = if (state.repeatDaily) "Alarm rings every day" else "Alarm rings once",
+                                text = repeatSubtext,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
@@ -246,6 +255,7 @@ fun TaskContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Alarm Preview Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -268,14 +278,15 @@ fun TaskContent(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = String.format("%02d:%02d", state.hour, state.minute),
+                        text = timeDisplay,
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onTertiary
                     )
 
+                    val repeatLabel = if (state.repeatDaily) "Repeats Daily" else "One Time"
                     Text(
-                        text = if (state.repeatDaily) "Repeats Daily" else "One Time",
+                        text = repeatLabel,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiary.copy(alpha = 0.9f)
                     )
@@ -292,6 +303,8 @@ fun TaskContent(
 
             Spacer(modifier = Modifier.weight(1f))
 
+            // Save Alarm Button
+            val saveButtonText = if (state.isEditMode) "Update Alarm" else "Save Alarm"
             Button(
                 onClick = onSave,
                 enabled = !state.loading,
@@ -313,12 +326,13 @@ fun TaskContent(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
-                    text = if (state.isEditMode) "Update Alarm" else "Save Alarm",
+                    text = saveButtonText,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
             }
 
+            // Delete Button (only visible in edit mode)
             if (state.isEditMode) {
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -357,6 +371,7 @@ fun TaskContent(
         }
     }
 
+    // Material 3 TimePicker Dialog
     if (showTimePicker) {
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
@@ -391,6 +406,7 @@ fun TaskContent(
         )
     }
 
+    // Delete Confirmation Dialog
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
